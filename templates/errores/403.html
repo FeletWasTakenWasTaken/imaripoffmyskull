@@ -1,0 +1,9 @@
+{% extends "base.html" %}
+{% block titulo %}403 - Acceso denegado{% endblock %}
+{% block contenido %}
+<div class="text-center py-5">
+  <h1 class="display-4">403</h1>
+  <p class="lead">No tiene permisos para ver esta página.</p>
+  <a class="btn btn-primary" href="{{ url_for('main.index') }}">Volver al inicio</a>
+</div>
+{% endblock %}

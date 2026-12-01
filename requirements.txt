@@ -1,0 +1,10 @@
+# Dependencias oficiales del proyecto (Python 3.10+)
+# Cualquier dependencia nueva requiere una solicitud en CAMBIOS_ARQUITECTURA.md
+Flask>=3.0,<4.0
+Flask-SQLAlchemy>=3.1,<4.0
+SQLAlchemy>=2.0,<3.0
+Flask-Login>=0.6.3,<0.7
+Flask-WTF>=1.2,<2.0
+email-validator>=2.1
+python-dotenv>=1.0
+pytest>=8.0
