@@ -1,0 +1,30 @@
+{% extends "auth/layout.html" %}
+{% from "auth/_macros.html" import campo, casilla %}
+{% block titulo %}{{ titulo_pagina }} · Inventario Lab{% endblock %}
+{% block contenido %}
+<div class="row justify-content-center">
+  <div class="col-lg-6">
+    <h1 class="h3 mb-3">{{ titulo_pagina }}</h1>
+    <div class="card shadow-sm">
+      <div class="card-body p-4">
+        <form method="post" novalidate>
+          {{ form.hidden_tag() }}
+          {{ campo(form.nombre) }}
+          {{ campo(form.email) }}
+          {{ campo(form.username, ayuda="Letras, números, punto, guion y guion bajo. Se guarda en minúsculas.") }}
+          {{ campo(form.rol_id, clase="form-select",
+                   ayuda=("No puede cambiar su propio rol." if es_propio else none)) }}
+          {{ campo(form.password,
+                   ayuda=("Déjela vacía para conservar la contraseña actual. " if modo == 'editar' else "") ~ "Mínimo 8 caracteres, con al menos una letra y un número.") }}
+          {{ campo(form.confirmar_password) }}
+          {% if modo == 'crear' %}{{ casilla(form.activo) }}{% endif %}
+          <div class="d-flex gap-2">
+            <button type="submit" class="btn btn-primary">Guardar</button>
+            <a class="btn btn-outline-secondary" href="{{ url_for('usuarios.listar') }}">Cancelar</a>
+          </div>
+        </form>
+      </div>
+    </div>
+  </div>
+</div>
+{% endblock %}

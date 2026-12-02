@@ -1,0 +1,8 @@
+{# Plantilla intermedia con la navegación de usuario. Extender: {% extends "auth/layout.html" %} #}
+{% extends "base.html" %}
+{% block nav_modulos %}
+  {% if current_user.is_authenticated and current_user.tiene_rol(RolCodigo.ADMINISTRADOR) %}
+  <li class="nav-item"><a class="nav-link" href="{{ url_for('usuarios.listar') }}">Usuarios</a></li>
+  {% endif %}
+{% endblock %}
+{% block nav_usuario %}{% include "auth/_nav_usuario.html" %}{% endblock %}

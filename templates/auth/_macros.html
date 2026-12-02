@@ -1,0 +1,16 @@
+{# Macros de formularios Bootstrap. Importar con: {% from "auth/_macros.html" import campo, casilla %} #}
+{% macro campo(field, clase="form-control", ayuda=none) %}
+<div class="mb-3">
+  {{ field.label(class_="form-label") }}
+  {{ field(class_=clase ~ (" is-invalid" if field.errors else "")) }}
+  {% for error in field.errors %}<div class="invalid-feedback">{{ error }}</div>{% endfor %}
+  {% if ayuda %}<div class="form-text">{{ ayuda }}</div>{% endif %}
+</div>
+{% endmacro %}
+
+{% macro casilla(field) %}
+<div class="form-check mb-3">
+  {{ field(class_="form-check-input") }}
+  {{ field.label(class_="form-check-label") }}
+</div>
+{% endmacro %}

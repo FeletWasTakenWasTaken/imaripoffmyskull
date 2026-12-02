@@ -1,0 +1,24 @@
+{% extends "base.html" %}
+{% from "auth/_macros.html" import campo, casilla %}
+{% block titulo %}Iniciar sesión · Inventario Lab{% endblock %}
+{% block contenido %}
+<div class="row justify-content-center">
+  <div class="col-md-6 col-lg-4">
+    <div class="card shadow-sm">
+      <div class="card-body p-4">
+        <h1 class="h4 text-center mb-4">Iniciar sesión</h1>
+        <form method="post" action="{{ url_for('auth.login', next=request.args.get('next')) }}" novalidate>
+          {{ form.hidden_tag() }}
+          {{ campo(form.identificador) }}
+          {{ campo(form.password) }}
+          {{ casilla(form.recordarme) }}
+          <button type="submit" class="btn btn-primary w-100">Ingresar</button>
+        </form>
+      </div>
+    </div>
+    <p class="text-center text-muted small mt-3">
+      ¿Olvidó su contraseña? Pídale a un administrador que la restablezca.
+    </p>
+  </div>
+</div>
+{% endblock %}

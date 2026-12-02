@@ -1,0 +1,97 @@
+{% extends "auth/layout.html" %}
+{% block titulo %}Usuarios · Inventario Lab{% endblock %}
+{% block contenido %}
+<div class="d-flex justify-content-between align-items-center mb-3">
+  <h1 class="h3 mb-0">Usuarios <span class="badge text-bg-secondary fs-6">{{ paginacion.total }}</span></h1>
+  <a class="btn btn-primary" href="{{ url_for('usuarios.crear') }}">Nuevo usuario</a>
+</div>
+
+<form method="get" class="row g-2 mb-3">
+  <div class="col-md-4">
+    <input type="search" name="q" value="{{ q }}" class="form-control" placeholder="Buscar por nombre, usuario o correo">
+  </div>
+  <div class="col-md-3">
+    <select name="rol" class="form-select">
+      <option value="">Todos los roles</option>
+      {% for r in roles %}<option value="{{ r.id }}" {{ 'selected' if rol_id == r.id }}>{{ r.nombre }}</option>{% endfor %}
+    </select>
+  </div>
+  <div class="col-md-3">
+    <select name="estado" class="form-select">
+      <option value="">Todos los estados</option>
+      <option value="activos" {{ 'selected' if estado == 'activos' }}>Activos</option>
+      <option value="inactivos" {{ 'selected' if estado == 'inactivos' }}>Inactivos</option>
+    </select>
+  </div>
+  <div class="col-md-2 d-grid"><button class="btn btn-outline-secondary" type="submit">Filtrar</button></div>
+</form>
+
+<div class="table-responsive">
+  <table class="table table-hover align-middle bg-white">
+    <thead class="table-light">
+      <tr>
+        <th>Nombre</th><th>Usuario</th><th>Correo</th><th>Rol</th><th>Estado</th>
+        <th>Último acceso (UTC)</th><th class="text-end">Acciones</th>
+      </tr>
+    </thead>
+    <tbody>
+    {% for u in paginacion.items %}
+      {% set es_propio = (u.id == current_user.id) %}
+      <tr>
+        <td>{{ u.nombre }}{% if es_propio %} <span class="badge text-bg-info">usted</span>{% endif %}</td>
+        <td>{{ u.username }}</td>
+        <td>{{ u.email }}</td>
+        <td>{{ u.rol.nombre }}</td>
+        <td>
+          {% if u.activo %}<span class="badge text-bg-success">Activo</span>
+          {% else %}<span class="badge text-bg-secondary">Inactivo</span>{% endif %}
+        </td>
+        <td>{{ u.ultimo_acceso.strftime('%d/%m/%Y %H:%M') if u.ultimo_acceso else 'Nunca' }}</td>
+        <td class="text-end">
+          <a class="btn btn-sm btn-outline-primary" href="{{ url_for('usuarios.editar', usuario_id=u.id) }}">Editar</a>
+
+          {% if u.activo %}
+          <form method="post" action="{{ url_for('usuarios.desactivar', usuario_id=u.id) }}" class="d-inline">
+            <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+            <input type="hidden" name="volver" value="{{ request.full_path }}">
+            <button type="submit" class="btn btn-sm btn-outline-warning" {{ 'disabled' if es_propio }}>Desactivar</button>
+          </form>
+          {% else %}
+          <form method="post" action="{{ url_for('usuarios.activar', usuario_id=u.id) }}" class="d-inline">
+            <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+            <input type="hidden" name="volver" value="{{ request.full_path }}">
+            <button type="submit" class="btn btn-sm btn-outline-success">Activar</button>
+          </form>
+          {% endif %}
+
+          <form method="post" action="{{ url_for('usuarios.eliminar', usuario_id=u.id) }}" class="d-inline"
+                onsubmit="return confirm('¿Eliminar definitivamente la cuenta de {{ u.username }}? Esta acción no se puede deshacer.');">
+            <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+            <input type="hidden" name="volver" value="{{ request.full_path }}">
+            <button type="submit" class="btn btn-sm btn-outline-danger" {{ 'disabled' if es_propio }}>Eliminar</button>
+          </form>
+        </td>
+      </tr>
+    {% else %}
+      <tr><td colspan="7" class="text-center text-muted py-4">No se encontraron usuarios con esos criterios.</td></tr>
+    {% endfor %}
+    </tbody>
+  </table>
+</div>
+
+{% if paginacion.pages > 1 %}
+<nav aria-label="Paginación de usuarios">
+  <ul class="pagination">
+    {% for p in paginacion.iter_pages() %}
+      {% if p %}
+      <li class="page-item {{ 'active' if p == paginacion.page }}">
+        <a class="page-link" href="{{ url_for('usuarios.listar', pagina=p, q=q or None, rol=rol_id, estado=estado or None) }}">{{ p }}</a>
+      </li>
+      {% else %}
+      <li class="page-item disabled"><span class="page-link">…</span></li>
+      {% endif %}
+    {% endfor %}
+  </ul>
+</nav>
+{% endif %}
+{% endblock %}
