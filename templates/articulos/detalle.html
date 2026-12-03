@@ -1,0 +1,121 @@
+{% extends "auth/layout.html" %}
+{% block titulo %}{{ articulo.nombre }} · Inventario Lab{% endblock %}
+{% block nav_modulos %}{% include "articulos/_nav.html" %}{% endblock %}
+{% block contenido %}
+<div class="d-flex justify-content-between align-items-start mb-3">
+  <div>
+    <h1 class="h3 mb-1">{{ articulo.nombre }}</h1>
+    <p class="text-muted mb-0"><code>{{ articulo.codigo_inventario }}</code></p>
+  </div>
+  <div class="d-flex gap-2">
+    <a class="btn btn-outline-secondary" href="{{ url_for('articulos.listar') }}">Volver</a>
+    {% if puede_editar %}
+    <a class="btn btn-primary" href="{{ url_for('articulos.editar', id=articulo.id) }}">Editar</a>
+    {% endif %}
+    {% if puede_eliminar %}
+    <form method="post" action="{{ url_for('articulos.eliminar', id=articulo.id) }}"
+          onsubmit="return confirm('¿Dar de baja este artículo? El registro se conservará para el historial.');">
+      <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+      <button type="submit" class="btn btn-outline-danger">Dar de baja</button>
+    </form>
+    {% endif %}
+  </div>
+</div>
+
+{% if articulo.estado == estado_baja %}
+<div class="alert alert-warning" role="alert">
+  Este artículo está dado de baja lógicamente. El registro se conserva y no aparece en el listado normal.
+</div>
+{% endif %}
+
+<div class="row g-4">
+  <div class="col-lg-8">
+    <div class="card shadow-sm">
+      <div class="card-body">
+        <dl class="row mb-0">
+          <dt class="col-sm-4">Estado</dt>
+          <dd class="col-sm-8">
+            <span class="badge text-bg-{{ estado_clases.get(articulo.estado, 'secondary') }}">
+              {{ articulo.estado_etiqueta }}
+            </span>
+            {% if articulo.cantidad == 0 %}
+            <span class="badge text-bg-danger ms-1">Sin stock</span>
+            {% elif articulo.stock_minimo > 0 and articulo.cantidad <= articulo.stock_minimo %}
+            <span class="badge text-bg-warning ms-1">Stock bajo</span>
+            {% endif %}
+          </dd>
+
+          <dt class="col-sm-4">Categoría</dt>
+          <dd class="col-sm-8">
+            {{ articulo.categoria.nombre }}
+            {% if not articulo.categoria.activo %}
+            <span class="badge text-bg-secondary">Inactiva</span>
+            {% endif %}
+          </dd>
+
+          <dt class="col-sm-4">Ubicación</dt>
+          <dd class="col-sm-8">
+            {{ articulo.ubicacion.nombre }}
+            {% if not articulo.ubicacion.activo %}
+            <span class="badge text-bg-secondary">Inactiva</span>
+            {% endif %}
+          </dd>
+
+          <dt class="col-sm-4">Cantidad</dt>
+          <dd class="col-sm-8">{{ articulo.cantidad }}</dd>
+
+          <dt class="col-sm-4">Stock mínimo</dt>
+          <dd class="col-sm-8">{{ articulo.stock_minimo }}</dd>
+
+          <dt class="col-sm-4">Marca</dt>
+          <dd class="col-sm-8">{{ articulo.marca or '—' }}</dd>
+
+          <dt class="col-sm-4">Modelo</dt>
+          <dd class="col-sm-8">{{ articulo.modelo or '—' }}</dd>
+
+          <dt class="col-sm-4">Número de serie</dt>
+          <dd class="col-sm-8">{{ articulo.numero_serie or '—' }}</dd>
+
+          <dt class="col-sm-4">Descripción</dt>
+          <dd class="col-sm-8" style="white-space: pre-wrap">{{ articulo.descripcion or '—' }}</dd>
+
+          <dt class="col-sm-4">Observaciones</dt>
+          <dd class="col-sm-8" style="white-space: pre-wrap">{{ articulo.observaciones or '—' }}</dd>
+
+          <dt class="col-sm-4">Fecha de alta</dt>
+          <dd class="col-sm-8">
+            {{ articulo.fecha_alta.strftime('%d/%m/%Y %H:%M') if articulo.fecha_alta else '—' }} UTC
+          </dd>
+
+          <dt class="col-sm-4">Última actualización</dt>
+          <dd class="col-sm-8">
+            {{ articulo.fecha_actualizacion.strftime('%d/%m/%Y %H:%M') if articulo.fecha_actualizacion else '—' }} UTC
+          </dd>
+        </dl>
+      </div>
+    </div>
+  </div>
+
+  <div class="col-lg-4">
+    <div class="card shadow-sm">
+      <div class="card-body">
+        <h2 class="h6">Resumen</h2>
+        <p class="mb-2">
+          <span class="text-muted">Disponibilidad:</span>
+          {% if articulo.cantidad == 0 %}
+          <span class="badge text-bg-danger">Sin stock</span>
+          {% elif articulo.stock_minimo > 0 and articulo.cantidad <= articulo.stock_minimo %}
+          <span class="badge text-bg-warning">Reponer</span>
+          {% else %}
+          <span class="badge text-bg-success">Stock suficiente</span>
+          {% endif %}
+        </p>
+        <p class="text-muted small mb-0">
+          El estado corresponde al registro completo. Si una parte de un lote necesita otro estado,
+          registre un artículo separado.
+        </p>
+      </div>
+    </div>
+  </div>
+</div>
+{% endblock %}

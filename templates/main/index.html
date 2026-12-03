@@ -1,5 +1,42 @@
 {% extends "base.html" %}
+{% block nav_modulos %}{% include "articulos/_nav.html" %}{% endblock %}
 {% block contenido %}
 <h1 class="h3">Sistema de gestión de existencias</h1>
-<p class="text-muted">Base de arquitectura lista. Los módulos se integran sobre esta plantilla.</p>
+<p class="text-muted">Seleccione un módulo para comenzar.</p>
+
+<div class="row g-3 mt-2">
+  <div class="col-md-4">
+    <div class="card h-100 shadow-sm">
+      <div class="card-body d-flex flex-column">
+        <h2 class="h5">Artículos</h2>
+        <p class="text-muted flex-grow-1">
+          Consulte equipos y lotes, filtre por estado y registre altas o bajas.
+        </p>
+        <a class="btn btn-primary" href="{{ url_for('articulos.listar') }}">Ver artículos</a>
+      </div>
+    </div>
+  </div>
+  <div class="col-md-4">
+    <div class="card h-100 shadow-sm">
+      <div class="card-body d-flex flex-column">
+        <h2 class="h5">Categorías</h2>
+        <p class="text-muted flex-grow-1">
+          Organice el inventario por tipo de artículo.
+        </p>
+        <a class="btn btn-outline-primary" href="{{ url_for('catalogos.listar_categorias') }}">Gestionar categorías</a>
+      </div>
+    </div>
+  </div>
+  <div class="col-md-4">
+    <div class="card h-100 shadow-sm">
+      <div class="card-body d-flex flex-column">
+        <h2 class="h5">Ubicaciones</h2>
+        <p class="text-muted flex-grow-1">
+          Defina dónde se encuentra cada artículo del laboratorio.
+        </p>
+        <a class="btn btn-outline-primary" href="{{ url_for('catalogos.listar_ubicaciones') }}">Gestionar ubicaciones</a>
+      </div>
+    </div>
+  </div>
+</div>
 {% endblock %}

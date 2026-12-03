@@ -1,0 +1,15 @@
+{# Navegación del módulo de inventario. Se incluye desde las plantillas del módulo y la portada. #}
+<li class="nav-item">
+  <a class="nav-link" href="{{ url_for('articulos.listar') }}">Artículos</a>
+</li>
+<li class="nav-item">
+  <a class="nav-link" href="{{ url_for('catalogos.listar_categorias') }}">Categorías</a>
+</li>
+<li class="nav-item">
+  <a class="nav-link" href="{{ url_for('catalogos.listar_ubicaciones') }}">Ubicaciones</a>
+</li>
+{% if current_user.tiene_rol(RolCodigo.ADMINISTRADOR) %}
+<li class="nav-item">
+  <a class="nav-link" href="{{ url_for('usuarios.listar') }}">Usuarios</a>
+</li>
+{% endif %}

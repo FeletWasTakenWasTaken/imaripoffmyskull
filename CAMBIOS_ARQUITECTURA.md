@@ -74,3 +74,12 @@ una entrada aquí **antes** de implementarlo y aprobada por el arquitecto princi
 - Impacto en otros módulos: las pruebas que lean datos modificados por una petición deben releerlos (`db.session.expire_all()`), porque la sesión de la prueba y la de cada petición ahora son distintas. Se agregó una prueba de regresión en `tests/test_navegacion_sesion.py`.
 - Alternativas descartadas: (B) sacar el `yield` fuera del contexto y reescribir helpers y pruebas — más invasiva; dejar el `yield` fuera del `with` sin más cambios — las pruebas perderían el contexto y fallarían al usar `db.session`.
 - Estado: implementada. Pendiente de re-ejecución de la suite completa por el arquitecto principal.
+
+### CA-007 — Navegación del inventario en la portada
+- Solicita: usuario, al detectar que la portada seguía mostrando solo el texto de la base de arquitectura y no daba acceso visible al módulo.
+- Fecha: 2026-12-02
+- Qué cambia: `templates/main/index.html` (bloque `nav_modulos` con la navegación del inventario y tarjetas de acceso rápido a Artículos, Categorías y Ubicaciones). `templates/articulos/_nav.html` (comentario generalizado para indicar que también se incluye desde la portada). No se tocan modelos, rutas, extensiones, configuración ni dependencias.
+- Justificación: la portada es el punto de entrada tras el inicio de sesión y no ofrecía ningún enlace a los módulos; la UI parecía no haber cambiado aunque `/articulos/` y `/catalogos/` ya funcionaban.
+- Impacto en otros módulos: ninguno; solo se usan endpoints existentes (`articulos.listar`, `catalogos.listar_categorias`, `catalogos.listar_ubicaciones`, `usuarios.listar`). No cambia el contrato de datos ni de permisos.
+- Alternativas descartadas: dejar solo URLs directas (mala descubribilidad); modificar `templates/base.html` (prohibido por el contrato).
+- Estado: implementada (cambio de UI, sin cambio estructural).

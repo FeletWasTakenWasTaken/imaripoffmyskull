@@ -1,0 +1,106 @@
+{% extends "auth/layout.html" %}
+{% block titulo %}{{ titulo }} · Inventario Lab{% endblock %}
+{% block nav_modulos %}{% include "catalogos/_nav.html" %}{% endblock %}
+{% block contenido %}
+<div class="d-flex justify-content-between align-items-center mb-3">
+  <div>
+    <h1 class="h3 mb-0">{{ titulo }} <span class="badge text-bg-secondary fs-6">{{ paginacion.total }}</span></h1>
+    <p class="text-muted small mb-0 mt-1">La desactivación es lógica: los artículos existentes conservan la referencia.</p>
+  </div>
+  {% if puede_gestionar %}
+  <a class="btn btn-primary" href="{{ url_crear }}">Nueva {{ tipo }}</a>
+  {% endif %}
+</div>
+
+<form method="get" class="row g-2 mb-3">
+  <div class="col-md-6">
+    <input type="search" name="q" value="{{ q }}" class="form-control"
+           placeholder="Buscar por nombre de {{ tipo }}">
+  </div>
+  <div class="col-md-3">
+    <select name="estado" class="form-select">
+      <option value="">Todos los estados</option>
+      <option value="activos" {{ 'selected' if estado == 'activos' }}>Activas</option>
+      <option value="inactivos" {{ 'selected' if estado == 'inactivos' }}>Inactivas</option>
+    </select>
+  </div>
+  <div class="col-md-3 d-flex gap-2">
+    <button class="btn btn-outline-secondary flex-grow-1" type="submit">Filtrar</button>
+    <a class="btn btn-outline-secondary" href="{{ url_for(endpoint_listar) }}">Limpiar</a>
+  </div>
+</form>
+
+<div class="table-responsive">
+  <table class="table table-hover align-middle bg-white">
+    <thead class="table-light">
+      <tr>
+        <th>Nombre</th>
+        <th>Descripción</th>
+        <th>Artículos</th>
+        <th>Estado</th>
+        <th class="text-end">Acciones</th>
+      </tr>
+    </thead>
+    <tbody>
+    {% for item in paginacion.items %}
+      <tr>
+        <td>{{ item.nombre }}</td>
+        <td>{{ item.descripcion or '—' }}</td>
+        <td>{{ conteos.get(item.id, 0) }}</td>
+        <td>
+          {% if item.activo %}
+          <span class="badge text-bg-success">Activa</span>
+          {% else %}
+          <span class="badge text-bg-secondary">Inactiva</span>
+          {% endif %}
+        </td>
+        <td class="text-end">
+          {% if puede_gestionar %}
+          <a class="btn btn-sm btn-outline-primary"
+             href="{{ url_for(endpoint_editar, id=item.id) }}">Editar</a>
+            {% if item.activo %}
+            <form method="post" action="{{ url_for(endpoint_desactivar, id=item.id) }}"
+                  class="d-inline"
+                  onsubmit="return confirm('¿Desactivar esta {{ tipo }}? Los artículos existentes conservarán la referencia.');">
+              <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+              <button type="submit" class="btn btn-sm btn-outline-warning">Desactivar</button>
+            </form>
+            {% else %}
+            <form method="post" action="{{ url_for(endpoint_activar, id=item.id) }}" class="d-inline">
+              <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+              <button type="submit" class="btn btn-sm btn-outline-success">Activar</button>
+            </form>
+            {% endif %}
+          {% else %}
+          <span class="text-muted small">Solo lectura</span>
+          {% endif %}
+        </td>
+      </tr>
+    {% else %}
+      <tr>
+        <td colspan="5" class="text-center text-muted py-4">
+          No se encontraron registros con esos criterios.
+        </td>
+      </tr>
+    {% endfor %}
+    </tbody>
+  </table>
+</div>
+
+{% if paginacion.pages > 1 %}
+<nav aria-label="Paginación de {{ titulo }}">
+  <ul class="pagination">
+    {% for p in paginacion.iter_pages() %}
+      {% if p %}
+      <li class="page-item {{ 'active' if p == paginacion.page }}">
+        <a class="page-link"
+           href="{{ url_for(endpoint_listar, pagina=p, q=q or None, estado=estado or None) }}">{{ p }}</a>
+      </li>
+      {% else %}
+      <li class="page-item disabled"><span class="page-link">…</span></li>
+      {% endif %}
+    {% endfor %}
+  </ul>
+</nav>
+{% endif %}
+{% endblock %}

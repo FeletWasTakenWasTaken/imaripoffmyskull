@@ -1,0 +1,78 @@
+{% extends "auth/layout.html" %}
+{% from "auth/_macros.html" import campo %}
+{% block titulo %}{{ titulo }} · Inventario Lab{% endblock %}
+{% block nav_modulos %}{% include "articulos/_nav.html" %}{% endblock %}
+{% block contenido %}
+<div class="row justify-content-center">
+  <div class="col-lg-8">
+    <div class="mb-3">
+      <h1 class="h3 mb-1">{{ titulo }}</h1>
+      <p class="text-muted small mb-0">{{ subtitulo }}</p>
+    </div>
+
+    {% if not form.categoria_id.choices or not form.ubicacion_id.choices %}
+    <div class="alert alert-warning" role="alert">
+      Para registrar artículos debe existir al menos una categoría y una ubicación activas.
+      {% if current_user.tiene_rol(RolCodigo.ADMINISTRADOR, RolCodigo.ENCARGADO) %}
+      <a href="{{ url_for('catalogos.listar_categorias') }}">Gestionar categorías</a> ·
+      <a href="{{ url_for('catalogos.listar_ubicaciones') }}">Gestionar ubicaciones</a>.
+      {% endif %}
+    </div>
+    {% endif %}
+
+    <div class="card shadow-sm">
+      <div class="card-body p-4">
+        <form method="post" novalidate>
+          {{ form.hidden_tag() }}
+          <div class="row">
+            <div class="col-md-6">
+              {{ campo(form.codigo_inventario) }}
+            </div>
+            <div class="col-md-6">
+              {{ campo(form.nombre) }}
+            </div>
+          </div>
+
+          {{ campo(form.descripcion) }}
+
+          <div class="row">
+            <div class="col-md-4">{{ campo(form.marca) }}</div>
+            <div class="col-md-4">{{ campo(form.modelo) }}</div>
+            <div class="col-md-4">{{ campo(form.numero_serie) }}</div>
+          </div>
+
+          <div class="row">
+            <div class="col-md-6">
+              {{ campo(form.categoria_id, clase="form-select") }}
+            </div>
+            <div class="col-md-6">
+              {{ campo(form.ubicacion_id, clase="form-select") }}
+            </div>
+          </div>
+
+          <div class="row">
+            <div class="col-md-4">
+              {{ campo(form.estado, clase="form-select") }}
+            </div>
+            <div class="col-md-4">
+              {{ campo(form.cantidad,
+                       ayuda="Use 1 para un equipo individual y el total para un lote de consumibles.") }}
+            </div>
+            <div class="col-md-4">
+              {{ campo(form.stock_minimo,
+                       ayuda="Umbral para mostrar la alerta de reposición. Puede ser 0.") }}
+            </div>
+          </div>
+
+          {{ campo(form.observaciones) }}
+
+          <div class="d-flex gap-2">
+            <button type="submit" class="btn btn-primary">Guardar</button>
+            <a class="btn btn-outline-secondary" href="{{ url_cancelar }}">Cancelar</a>
+          </div>
+        </form>
+      </div>
+    </div>
+  </div>
+</div>
+{% endblock %}
