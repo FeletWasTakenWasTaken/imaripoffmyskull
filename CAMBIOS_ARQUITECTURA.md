@@ -47,19 +47,30 @@ una entrada aquí **antes** de implementarlo y aprobada por el arquitecto princi
 - Impacto en otros módulos: ninguno; los módulos de artículos y movimientos deben seguir esta regla.
 - Estado: implementada.
 
-### CA-004 — Navegación de usuario global en `base.html` (PROPUESTA — no implementada)
+### CA-004 — Botón de cierre de sesión global en `base.html`
 - Solicita: módulo de autenticación y usuarios.
 - Fecha: 2026-11-30
-- Qué cambia: en `templates/base.html`, el bloque `nav_usuario` incluiría por defecto `auth/_nav_usuario.html` (nombre, rol y botón "Cerrar sesión" por POST).
+- Qué cambia: `templates/base.html`: el bloque `nav_usuario` incluye por defecto `auth/_nav_usuario.html`. El botón "Cerrar sesión" se muestra únicamente con sesión iniciada, envía por POST y lleva `csrf_token`.
+  Ajustes asociados (archivos del módulo de autenticación): `templates/auth/_nav_usuario.html` ya no muestra nada a usuarios anónimos (se quitó el enlace "Iniciar sesión") y es la única definición del botón;
+  `templates/auth/layout.html` dejó de redefinir `nav_usuario` (evita duplicados).
 - Justificación: hoy solo las páginas que extienden `auth/layout.html` muestran "Cerrar sesión"; los demás módulos deberían repetir el include.
-- Impacto en otros módulos: ninguno (pueden seguir sobrescribiendo el bloque). Dependería de que el módulo de autenticación esté instalado.
+- Impacto en otros módulos: ninguno (pueden seguir sobrescribiendo el bloque). Depende de que el módulo de autenticación esté instalado (endpoint `auth.logout`).
 - Alternativas descartadas: que cada módulo incluya el parcial (funciona hoy, pero es fácil de olvidar).
-- Estado: propuesta — pendiente de aprobación del arquitecto principal.
+- Estado: aprobada e implementada (aprobación: arquitecto principal, 2026-12-02). Pruebas: `tests/test_navegacion_sesion.py`. Revisión de duplicados: una sola definición del formulario de logout en `templates/`; el recuento por página (autenticado = 1, anónimo = 0) se comprobó renderizando las plantillas reales.
 
-### CA-005 — Proteger la portada `main.index` con inicio de sesión (PROPUESTA — no implementada)
+### CA-005 — Proteger la portada `main.index` con inicio de sesión
 - Solicita: módulo de autenticación y usuarios.
 - Fecha: 2026-11-30
-- Qué cambia: en `routes/main.py`, `index()` usaría `@login_required` (o `@roles_requeridos(*RolCodigo.TODOS)`); `/salud` seguiría público.
+- Qué cambia: `routes/main.py`: `index()` pasa a requerir sesión con `@login_required`; sin sesión redirige a `auth.login` conservando `?next=`. `/salud` sigue público.
 - Justificación: el sistema es interno; la portada es hoy accesible sin sesión.
 - Impacto en otros módulos: ninguno.
-- Estado: propuesta — pendiente de aprobación del arquitecto principal.
+- Estado: aprobada e implementada (aprobación: arquitecto principal, 2026-12-02). Pruebas: `tests/test_navegacion_sesion.py`.
+
+### CA-006 — Aislamiento de contexto por petición en el cliente de pruebas (`tests/conftest.py`)
+- Solicita: módulo de autenticación y usuarios, a raíz de la primera ejecución completa de la suite (105 pruebas: 100 pasaron, 5 fallaron).
+- Fecha: 2026-12-02
+- Qué cambia: solo `tests/conftest.py`. Se agrega `ClienteAislado` (subclase de `FlaskClient` que abre un contexto de aplicación propio en cada petición) y se asigna como `app.test_client_class`. El fixture `app` conserva el contexto externo abierto durante la prueba, de modo que las pruebas siguen usando `db.session` directamente. No se tocó código de producción, modelos, extensiones ni plantillas.
+- Justificación: Flask reutiliza el contexto de aplicación ya activo al procesar una petición. Con un contexto abierto durante toda la prueba, `g` (donde Flask-Login cachea `current_user`) y la sesión de Flask-SQLAlchemy quedaban compartidos entre clientes: el login de un segundo cliente redirigía sin validar credenciales y los cambios de rol o desactivaciones no se detectaban. Era un defecto del arnés de pruebas, no de la lógica de autenticación.
+- Impacto en otros módulos: las pruebas que lean datos modificados por una petición deben releerlos (`db.session.expire_all()`), porque la sesión de la prueba y la de cada petición ahora son distintas. Se agregó una prueba de regresión en `tests/test_navegacion_sesion.py`.
+- Alternativas descartadas: (B) sacar el `yield` fuera del contexto y reescribir helpers y pruebas — más invasiva; dejar el `yield` fuera del `with` sin más cambios — las pruebas perderían el contexto y fallarían al usar `db.session`.
+- Estado: implementada. Pendiente de re-ejecución de la suite completa por el arquitecto principal.

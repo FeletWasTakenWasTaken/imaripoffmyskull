@@ -13,7 +13,7 @@
     <div class="container">
       <a class="navbar-brand" href="{{ url_for('main.index') }}">Inventario Lab</a>
       <ul class="navbar-nav me-auto">{% block nav_modulos %}{% endblock %}</ul>
-      <ul class="navbar-nav ms-auto">{% block nav_usuario %}{% endblock %}</ul>
+      <ul class="navbar-nav ms-auto">{% block nav_usuario %}{% include "auth/_nav_usuario.html" %}{% endblock %}</ul>
     </div>
   </nav>
 

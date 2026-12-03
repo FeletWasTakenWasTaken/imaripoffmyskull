@@ -2,6 +2,7 @@
 
 Entrega del desarrollador backend de autenticación. Trabaja sobre la arquitectura v1.1 sin modificar
 `app.py`, `extensions.py`, `config.py`, `models/`, `routes/__init__.py` ni archivos de otros módulos.
+Únicas excepciones, aprobadas por el arquitecto principal: **CA-004** (`templates/base.html`) y **CA-005** (`routes/main.py`).
 Los Blueprints `auth` y `usuarios` ya estaban registrados por `registrar_blueprints()`: **no hay que registrar nada nuevo**.
 
 ## 1. Archivos entregados (todos propiedad del módulo, según CONTRATO_INTEGRACION.md §3)
@@ -14,7 +15,8 @@ forms/usuarios.py         UsuarioCrearForm, UsuarioEditarForm
 utils/decoradores.py      roles_requeridos(*codigos), administrador_requerido
 templates/auth/           login.html, layout.html, _nav_usuario.html, _macros.html
 templates/usuarios/       lista.html, formulario.html
-tests/test_auth.py  tests/test_usuarios.py  tests/helpers_auth.py   (helpers_auth.py: ayudas de prueba del módulo)
+tests/test_auth.py  tests/test_usuarios.py  tests/test_navegacion_sesion.py  tests/helpers_auth.py
+                          (test_navegacion_sesion.py: CA-004 y CA-005; helpers_auth.py: ayudas de prueba del módulo)
 ```
 No se agregan dependencias ni modelos. Se usan `Usuario`, `Rol`, `RolCodigo`, `Movimiento` (solo para contar historial) de `models`.
 
@@ -39,6 +41,8 @@ pytest tests/test_auth.py tests/test_usuarios.py
 | `usuarios.eliminar` | `/usuarios/<id>/eliminar` | POST | Administrador |
 
 Cualquier otro rol recibe **403**; sin sesión, redirección a `auth.login`.
+
+También cambia `main.index` (`/`, CA-005): **requiere sesión** (cualquier rol); sin sesión redirige a `auth.login?next=/`. `main.salud` (`/salud`) sigue público.
 
 ## 3 bis. Cómo usarlo desde otros módulos
 ```python
@@ -65,10 +69,12 @@ Política sugerida (cada módulo decide la suya y la documenta):
 En plantillas está disponible `RolCodigo` (context processor global) y `current_user`:
 `{% if current_user.tiene_rol(RolCodigo.ADMINISTRADOR, RolCodigo.ENCARGADO) %}…{% endif %}`.
 
-**Navegación con "Cerrar sesión":** `base.html` no puede modificarse sin aprobación (ver CA-004). Mientras tanto, las plantillas
-de otros módulos pueden `{% extends "auth/layout.html" %}` (trae la navegación) o incluir
-`{% block nav_usuario %}{% include "auth/_nav_usuario.html" %}{% endblock %}`. Para formularios: `{% from "auth/_macros.html" import campo, casilla %}`.
-Todo `<form method="post">` propio debe llevar `<input type="hidden" name="csrf_token" value="{{ csrf_token() }}">` (o `form.hidden_tag()`).
+**Navegación con "Cerrar sesión" (CA-004):** `templates/base.html` incluye por defecto `auth/_nav_usuario.html` en el bloque `nav_usuario`: nombre, rol y un botón que envía por **POST** con `csrf_token`, visible **solo con sesión iniciada**. Consecuencias para los demás módulos:
+- Basta con `{% extends "base.html" %}`: el botón aparece solo. **No dupliquen** el botón ni el formulario de logout; si un módulo redefine `{% block nav_usuario %}` lo reemplaza por completo.
+- `auth/layout.html` es opcional: solo agrega el enlace "Usuarios" para administradores en `nav_modulos`.
+- Mientras el módulo de autenticación esté instalado, `base.html` depende de que exista el endpoint `auth.logout`.
+
+Para formularios: `{% from "auth/_macros.html" import campo, casilla %}`. Todo `<form method="post">` propio debe llevar `<input type="hidden" name="csrf_token" value="{{ csrf_token() }}">` (o `form.hidden_tag()`).
 
 ## 4. Medidas de seguridad implementadas
 - Contraseñas con hash de Werkzeug (`Usuario.set_password/check_password`); nunca se guardan ni se registran en claro.
@@ -88,7 +94,12 @@ Todo `<form method="post">` propio debe llevar `<input type="hidden" name="csrf_
 - No hay recuperación de contraseña por correo: un administrador la restablece desde "Editar".
 - `email-validator` rechaza dominios reservados (p. ej. `.test`); usar dominios normales en datos de prueba.
 - Las bases creadas antes de CA-002 conservan el nombre visible anterior del rol hasta `reset-db`.
-- Estado de verificación: el código compila y las plantillas se validaron sintácticamente, pero las pruebas **no se ejecutaron** en el entorno de desarrollo del módulo (sin acceso a instalar dependencias). Ejecutar `pytest` antes de integrar.
+- Estado de verificación: primera ejecución completa de la suite por el arquitecto principal (`python -m pytest -q`): 105 pruebas, 100 pasaron y 5 fallaron por un defecto de aislamiento del arnés de pruebas (`tests/conftest.py`), no por la lógica de producción. Se corrigió en **CA-006**; la corrección se comprobó con Flask real en un caso reducido, pero **falta volver a ejecutar la suite completa** para confirmar los 106 en verde.
+- Para escribir pruebas nuevas: cada petición del cliente corre en su propio contexto (otra sesión SQLAlchemy y otro `g`). Tras una petición, releer con `db.session.expire_all()` (o `helpers_auth.recargar`) antes de comprobar cambios en la BD.
+- La portada (`main/index.html`) extiende `base.html` y no `auth/layout.html`, por lo que el enlace "Usuarios" para administradores no aparece en ella (sí en las páginas de usuarios). Cambiarlo es decisión de arquitectura.
 
 ## 6. Solicitudes de cambio de arquitectura
-Registradas como **propuestas** en `CAMBIOS_ARQUITECTURA.md` (CA-004 y CA-005). No están implementadas y el módulo funciona sin ellas.
+- **CA-004** — botón de cierre de sesión en `base.html`: aprobada e implementada.
+- **CA-005** — `main.index` protegido por sesión: aprobada e implementada.
+Detalle y justificación en `CAMBIOS_ARQUITECTURA.md`.
+- **CA-006** — aislamiento de contexto por petición en `tests/conftest.py` (corrección del arnés de pruebas): implementada, pendiente de re-ejecución.

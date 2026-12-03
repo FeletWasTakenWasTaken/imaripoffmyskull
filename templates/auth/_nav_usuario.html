@@ -1,5 +1,6 @@
-{# Parcial para el bloque nav_usuario de base.html. Uso en otros módulos:
-   {% block nav_usuario %}{% include "auth/_nav_usuario.html" %}{% endblock %} #}
+{# Navegación de usuario (CA-004). base.html la incluye por defecto en el bloque nav_usuario.
+   Se muestra SOLO con sesión iniciada. Es la única definición del botón "Cerrar sesión":
+   no lo repitan en otras plantillas. #}
 {% if current_user.is_authenticated %}
 <li class="nav-item d-flex align-items-center me-3 text-white-50 small">
   {{ current_user.nombre }} · {{ current_user.rol.nombre }}
@@ -10,6 +11,4 @@
     <button type="submit" class="btn btn-outline-light btn-sm">Cerrar sesión</button>
   </form>
 </li>
-{% else %}
-<li class="nav-item"><a class="nav-link" href="{{ url_for('auth.login') }}">Iniciar sesión</a></li>
 {% endif %}
