@@ -15,7 +15,7 @@ esperada y la transacción se revierte. Ver documentación del módulo.
 from contextlib import contextmanager
 from datetime import date, datetime, time, timezone
 
-from sqlalchemy import update
+from sqlalchemy import func, update
 from sqlalchemy.exc import IntegrityError
 from sqlalchemy.orm import joinedload
 
@@ -325,6 +325,15 @@ def prestamos_pendientes():
     return db.session.scalars(
         consultar_prestamos("pendientes")
     ).all()
+
+
+def contar_prestamos(estado="pendientes"):
+    """Cuenta préstamos reutilizando exactamente los filtros del listado."""
+    consulta = consultar_prestamos(estado).order_by(None)
+    subconsulta = consulta.with_only_columns(Movimiento.id).subquery()
+    return db.session.scalar(
+        db.select(func.count()).select_from(subconsulta)
+    ) or 0
 
 
 def reparaciones_pendientes():

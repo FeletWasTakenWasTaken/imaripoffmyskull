@@ -11,6 +11,7 @@ RUTAS_INTERNAS = (
     "/catalogos/ubicaciones/",
     "/movimientos/",
     "/movimientos/prestamos",
+    "/informes/",
 )
 
 ENLACES_MODULOS = (
@@ -20,6 +21,7 @@ ENLACES_MODULOS = (
     "/catalogos/ubicaciones/",
     "/movimientos/",
     "/movimientos/prestamos",
+    "/informes/",
 )
 
 ENLACE_USUARIOS = 'href="/usuarios/"'

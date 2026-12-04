@@ -38,6 +38,7 @@ articulos = db.session.scalars(
 | Catálogos | `routes/catalogos.py`, `forms/catalogos.py`, `services/catalogos.py`, `templates/catalogos/`, `tests/test_catalogos.py` |
 | Artículos | `routes/articulos.py`, `forms/articulos.py`, `services/articulos.py`, `templates/articulos/`, `tests/test_articulos.py` |
 | Movimientos | `routes/movimientos.py`, `forms/movimientos.py`, `services/movimientos.py`, `templates/movimientos/`, `tests/test_movimientos.py` |
+| Informes y panel | `routes/informes.py`, `services/informes.py`, `templates/informes/`, `tests/test_informes.py`, `tests/test_dashboard.py` |
 
 ## 4. Blueprints
 | Nombre | Archivo | Variable | Prefijo | Plantillas |
@@ -48,6 +49,7 @@ articulos = db.session.scalars(
 | `catalogos` | `routes/catalogos.py` | `bp` | `/catalogos` | `templates/catalogos/` |
 | `articulos` | `routes/articulos.py` | `bp` | `/articulos` | `templates/articulos/` |
 | `movimientos` | `routes/movimientos.py` | `bp` | `/movimientos` | `templates/movimientos/` |
+| `informes` | `routes/informes.py` | `bp` | `/informes` | `templates/informes/` |
 
 Endpoints **reservados**: `main.index`, `main.salud`, `auth.login` (usado por `login_manager.login_view`),
 `auth.logout`. El módulo de autenticación debe implementar `auth.login` y `auth.logout` con esos nombres.
@@ -133,8 +135,10 @@ Las reglas de qué estado resulta de cada movimiento **no** están en los modelo
   los demás módulos lo importan, no lo reimplementan. Matriz del inventario: entrada, salida, préstamo, devolución,
   traslado y baja → Administrador y Encargado; reparación y retorno de reparación → Administrador, Encargado y Técnico;
   consulta del historial, préstamos y detalle → los cuatro roles. La autorización se verifica en el servidor.
+  El panel (`main.index`) y los informes (`/informes/`) son de solo lectura y los consultan los cuatro roles autenticados.
 - **Comandos CLI:** `reset-db` solo corre cuando `app.config["ENTORNO"]` es `desarrollo` o `pruebas`; en `produccion`
-  (o con un entorno desconocido) se niega antes de tocar la base. Ningún módulo debe borrar tablas por otro camino.
+  (o con un entorno desconocido) se niega antes de tocar la base. `seed-demo` solo corre en `desarrollo`, no borra ni
+  sobrescribe datos, no crea usuarios y usa los servicios reales del inventario. Ningún módulo debe borrar tablas por otro camino.
 - **Bases ya creadas:** `init-db` solo crea los roles que faltan por `codigo`; no renombra roles existentes. Una base creada
   antes de CA-002 conserva el nombre visible anterior hasta ejecutar `reset-db` (desarrollo) o actualizarlo a mano.
   Para bases anteriores a CA-008/CA-015 usar `flask --app app migrate-db` (agrega columnas, crea índices/triggers y

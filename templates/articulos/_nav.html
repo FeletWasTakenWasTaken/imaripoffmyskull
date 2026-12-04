@@ -21,6 +21,9 @@
 <li class="nav-item">
   <a class="nav-link" href="{{ url_for('movimientos.prestamos') }}">Préstamos</a>
 </li>
+<li class="nav-item">
+  <a class="nav-link" href="{{ url_for('informes.index') }}">Informes</a>
+</li>
 {% if current_user.tiene_rol(RolCodigo.ADMINISTRADOR) %}
 <li class="nav-item">
   <a class="nav-link" href="{{ url_for('usuarios.listar') }}">Usuarios</a>

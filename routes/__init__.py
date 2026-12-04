@@ -12,6 +12,15 @@ def registrar_blueprints(app):
     from routes.catalogos import bp as catalogos_bp
     from routes.articulos import bp as articulos_bp
     from routes.movimientos import bp as movimientos_bp
+    from routes.informes import bp as informes_bp
 
-    for blueprint in (main_bp, auth_bp, usuarios_bp, catalogos_bp, articulos_bp, movimientos_bp):
+    for blueprint in (
+        main_bp,
+        auth_bp,
+        usuarios_bp,
+        catalogos_bp,
+        articulos_bp,
+        movimientos_bp,
+        informes_bp,
+    ):
         app.register_blueprint(blueprint)

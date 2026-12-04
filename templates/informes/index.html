@@ -1,0 +1,53 @@
+{% extends "auth/layout.html" %}
+{% block titulo %}Informes · Inventario Lab{% endblock %}
+{% block contenido %}
+<h1 class="h3 mb-1">Informes</h1>
+<p class="text-muted">
+  Consultas de solo lectura sobre el inventario y el historial. Todos los roles
+  autenticados pueden consultarlas y exportarlas en CSV.
+</p>
+
+<div class="row g-3 mt-2">
+  <div class="col-md-4">
+    <div class="card h-100 shadow-sm">
+      <div class="card-body d-flex flex-column">
+        <h2 class="h5">Inventario actual</h2>
+        <p class="text-muted flex-grow-1">
+          Código, nombre, tipo, categoría, ubicación, cantidad, stock mínimo y estado.
+          Permite filtrar por categoría, ubicación, tipo y estado.
+        </p>
+        <a class="btn btn-primary" href="{{ url_for('informes.inventario') }}">Ver informe</a>
+      </div>
+    </div>
+  </div>
+  <div class="col-md-4">
+    <div class="card h-100 shadow-sm">
+      <div class="card-body d-flex flex-column">
+        <h2 class="h5">Stock bajo</h2>
+        <p class="text-muted flex-grow-1">
+          Artículos con stock mínimo configurado y cantidad igual o inferior al mínimo.
+          No incluye artículos dados de baja.
+        </p>
+        <a class="btn btn-outline-primary" href="{{ url_for('informes.stock_bajo') }}">Ver informe</a>
+      </div>
+    </div>
+  </div>
+  <div class="col-md-4">
+    <div class="card h-100 shadow-sm">
+      <div class="card-body d-flex flex-column">
+        <h2 class="h5">Movimientos</h2>
+        <p class="text-muted flex-grow-1">
+          Fecha, tipo, artículo, cantidad, usuario, responsable y observaciones.
+          Permite filtrar por rango de fechas, tipo y artículo.
+        </p>
+        <a class="btn btn-outline-primary" href="{{ url_for('informes.movimientos') }}">Ver informe</a>
+      </div>
+    </div>
+  </div>
+</div>
+
+<p class="text-muted small mt-4 mb-0">
+  Cada informe tiene su botón «Exportar CSV». La exportación conserva los filtros
+  aplicados y usa UTF-8 con BOM para abrirse correctamente en Excel.
+</p>
+{% endblock %}

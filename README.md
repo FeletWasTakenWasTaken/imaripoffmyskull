@@ -2,7 +2,7 @@
 
 Sistema web de gestión de existencias. Stack: Flask, Flask-SQLAlchemy, Flask-Login, Flask-WTF, SQLite, Jinja2, HTML/CSS y Bootstrap 5.
 
-> Este repositorio contiene la base de arquitectura y los módulos implementados (autenticación, catálogos, artículos y movimientos de inventario). Cada módulo respeta `CONTRATO_INTEGRACION.md`.
+> Este repositorio contiene la base de arquitectura y los módulos implementados (autenticación, catálogos, artículos, movimientos de inventario, panel de control e informes). Cada módulo respeta `CONTRATO_INTEGRACION.md`.
 
 ## Estructura
 
@@ -11,7 +11,7 @@ inventario_lab/
 ├── app.py                  # create_app() — Application Factory
 ├── config.py               # Config por entorno (desarrollo / pruebas / produccion)
 ├── extensions.py           # db, login_manager, csrf (instancias ÚNICAS)
-├── comandos.py             # CLI: init-db, migrate-db, reset-db
+├── comandos.py             # CLI: init-db, migrate-db, reset-db, seed-demo
 ├── migraciones.py          # actualización segura de bases SQLite existentes
 ├── requirements.txt
 ├── pytest.ini
@@ -27,7 +27,7 @@ inventario_lab/
 │   ├── rol.py  usuario.py  categoria.py  ubicacion.py  articulo.py  movimiento.py
 ├── routes/
 │   ├── __init__.py         # registrar_blueprints(app)
-│   ├── main.py  auth.py  usuarios.py  catalogos.py  articulos.py  movimientos.py
+│   ├── main.py  auth.py  usuarios.py  catalogos.py  articulos.py  movimientos.py  informes.py
 ├── forms/                  # Flask-WTF, un archivo por módulo
 ├── services/               # lógica de negocio, un archivo por módulo
 ├── utils/                  # utilidades transversales
@@ -104,15 +104,31 @@ python -m pytest -q
 ```
 
 Las pruebas usan SQLite en memoria y no tocan la base de desarrollo ni la de producción.
-Resultado de referencia de esta entrega: **250 passed**.
+Resultado de referencia de esta entrega: **283 passed**.
 
 ### Módulos disponibles
+- Panel de control (`/`): indicadores reales de registros, unidades, stock bajo, estados y préstamos, más los
+  últimos movimientos y accesos directos. Requiere sesión.
 - Autenticación y usuarios (`/auth/login`, `/usuarios/`).
 - Catálogos (`/catalogos/`).
 - Artículos (`/articulos/`).
 - Movimientos de inventario (`/movimientos/`): entrada, salida, préstamo, devolución, traslado, reparación,
   retorno de reparación y baja definitiva; historial inmutable con filtros y consulta de préstamos pendientes/vencidos.
   Ver `INTEGRACION_MOVIMIENTOS.md`.
+- Informes (`/informes/`): inventario actual, stock bajo y movimientos, con filtros y exportación CSV compatible
+  con Excel. Son consultas de solo lectura disponibles para los cuatro roles autenticados.
+
+### Datos de demostración (solo desarrollo)
+Con una base inicializada y al menos un administrador activo, se pueden cargar datos representativos sin borrar
+ni sobrescribir lo existente:
+
+```bash
+flask --app app seed-demo
+```
+
+El comando es idempotente (usa códigos `DEMO-`), **no crea usuarios ni contraseñas** y se niega a ejecutarse si el
+entorno no es `desarrollo`. Si no hay administrador, indica cómo crearlo con `flask --app app auth crear-admin`.
+Los movimientos se registran con los servicios reales del inventario, por lo que se respetan las reglas y el historial.
 
 ### Reiniciar la base (solo desarrollo/pruebas)
 El comando comprueba el entorno antes de borrar y **se niega a ejecutarse en `produccion`**.

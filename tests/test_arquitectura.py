@@ -25,7 +25,9 @@ def _base():
 
 def test_factory_y_blueprints(app, client):
     assert app.config["TESTING"]
-    assert set(app.blueprints) == {"main", "auth", "usuarios", "catalogos", "articulos", "movimientos"}
+    assert set(app.blueprints) == {
+        "main", "auth", "usuarios", "catalogos", "articulos", "movimientos", "informes"
+    }
     assert client.get("/salud").json == {"estado": "ok"}
     assert client.get("/no-existe").status_code == 404
 

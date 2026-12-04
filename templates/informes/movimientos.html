@@ -1,0 +1,105 @@
+{% extends "auth/layout.html" %}
+{% block titulo %}Informe de movimientos · Inventario Lab{% endblock %}
+{% block contenido %}
+<div class="d-flex flex-wrap justify-content-between align-items-start gap-2 mb-3">
+  <div>
+    <h1 class="h3 mb-1">Movimientos</h1>
+    <p class="text-muted small mb-0">
+      {{ paginacion.total }} movimiento(s). Historial de solo lectura, ordenado del más reciente al más antiguo.
+    </p>
+  </div>
+  <a class="btn btn-outline-secondary" href="{{ url_exportacion }}">Exportar CSV</a>
+</div>
+
+<form method="get" class="row g-2 mb-3">
+  <div class="col-md-2">
+    <label class="form-label small mb-1" for="filtro-desde">Desde</label>
+    <input id="filtro-desde" type="date" name="desde" value="{{ desde }}" class="form-control">
+  </div>
+  <div class="col-md-2">
+    <label class="form-label small mb-1" for="filtro-hasta">Hasta</label>
+    <input id="filtro-hasta" type="date" name="hasta" value="{{ hasta }}" class="form-control">
+  </div>
+  <div class="col-md-3">
+    <label class="form-label small mb-1" for="filtro-tipo">Tipo</label>
+    <select id="filtro-tipo" name="tipo" class="form-select">
+      <option value="">Todos</option>
+      {% for valor, etiqueta in tipos %}
+      <option value="{{ valor }}" {{ 'selected' if filtros.tipo == valor }}>{{ etiqueta }}</option>
+      {% endfor %}
+    </select>
+  </div>
+  <div class="col-md-3">
+    <label class="form-label small mb-1" for="filtro-articulo">Artículo</label>
+    <select id="filtro-articulo" name="articulo" class="form-select">
+      <option value="">Todos</option>
+      {% for articulo in articulos %}
+      <option value="{{ articulo.id }}" {{ 'selected' if filtros.articulo_id == articulo.id }}>
+        {{ articulo.codigo_inventario }} — {{ articulo.nombre }}
+      </option>
+      {% endfor %}
+    </select>
+  </div>
+  <div class="col-md-2 d-flex align-items-end gap-2">
+    <button class="btn btn-outline-secondary" type="submit">Filtrar</button>
+    <a class="btn btn-outline-secondary" href="{{ url_for('informes.movimientos') }}">Limpiar</a>
+  </div>
+</form>
+
+<div class="table-responsive">
+  <table class="table table-hover align-middle bg-white">
+    <thead class="table-light">
+      <tr>
+        <th>Fecha</th>
+        <th>Tipo</th>
+        <th>Artículo</th>
+        <th class="text-end">Cantidad</th>
+        <th>Usuario</th>
+        <th>Responsable</th>
+        <th>Observaciones</th>
+      </tr>
+    </thead>
+    <tbody>
+    {% for movimiento in paginacion.items %}
+      <tr>
+        <td class="small">{{ movimiento.fecha.strftime('%d/%m/%Y %H:%M') }} UTC</td>
+        <td><span class="badge text-bg-secondary">{{ movimiento.tipo_etiqueta }}</span></td>
+        <td>
+          <a href="{{ url_for('articulos.detalle', id=movimiento.articulo_id) }}">
+            <code>{{ movimiento.articulo.codigo_inventario }}</code>
+          </a>
+          <div class="small text-muted">{{ movimiento.articulo.nombre }}</div>
+        </td>
+        <td class="text-end">{{ movimiento.cantidad }}</td>
+        <td class="small">{{ movimiento.usuario.nombre }}</td>
+        <td class="small">{{ movimiento.responsable or '—' }}</td>
+        <td class="small">{{ movimiento.observaciones or '—' }}</td>
+      </tr>
+    {% else %}
+      <tr>
+        <td colspan="7" class="text-center text-muted py-4">
+          No se encontraron movimientos con esos criterios.
+        </td>
+      </tr>
+    {% endfor %}
+    </tbody>
+  </table>
+</div>
+
+{% if paginacion.pages > 1 %}
+<nav aria-label="Paginación del informe de movimientos">
+  <ul class="pagination">
+    {% for p in paginacion.iter_pages() %}
+      {% if p %}
+      <li class="page-item {{ 'active' if p == paginacion.page }}">
+        <a class="page-link"
+           href="{{ url_for('informes.movimientos', pagina=p, desde=desde or None, hasta=hasta or None, tipo=filtros.tipo or None, articulo=filtros.articulo_id) }}">{{ p }}</a>
+      </li>
+      {% else %}
+      <li class="page-item disabled"><span class="page-link">…</span></li>
+      {% endif %}
+    {% endfor %}
+  </ul>
+</nav>
+{% endif %}
+{% endblock %}

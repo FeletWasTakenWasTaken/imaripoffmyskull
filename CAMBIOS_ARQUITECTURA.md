@@ -185,3 +185,39 @@ una entrada aquí **antes** de implementarlo y aprobada por el arquitecto princi
 - Impacto en otros módulos: ninguno; los valores oficiales y las transiciones no cambian.
 - Alternativas descartadas: inventar una operación que asigne `en_uso` (no hay requisito documentado y duplicaría el significado de préstamo/reparación); eliminar `en_uso` (rompería datos históricos y el CHECK del esquema).
 - Estado: implementada.
+
+### CA-019 — Dashboard con datos reales
+- Solicita: revisión funcional previa a la presentación escolar.
+- Fecha: 2026-12-04
+- Qué cambia: `services/informes.py` (nuevo servicio de consultas de solo lectura y cálculo de indicadores); `routes/main.py` (la portada pasa a ser un panel de control; sigue siendo la ruta `/` y sigue exigiendo sesión); `templates/main/index.html` (indicadores, movimientos recientes y accesos directos). No se agregan tablas, columnas ni dependencias.
+- Justificación: la portada solo mostraba tarjetas estáticas y no permitía ver el estado real del inventario.
+- Impacto en otros módulos: ninguno; no se modifica inventario ni permisos. Las acciones directas se ocultan según el rol, pero siguen protegidas por los decoradores de cada módulo.
+- Alternativas descartadas: calcular los indicadores en la plantilla (mezcla de consultas y presentación); cargar todos los artículos en Python para contarlos (coste innecesario).
+- Estado: implementada.
+
+### CA-020 — Módulo de informes y exportación CSV
+- Solicita: revisión funcional previa a la presentación escolar.
+- Fecha: 2026-12-04
+- Qué cambia: `routes/informes.py` (Blueprint `informes`, prefijo `/informes`, solo lectura); `services/informes.py` (consultas, filas y generación de CSV); `routes/__init__.py` (registro del Blueprint); `templates/informes/`; `templates/articulos/_nav.html` (enlace Informes). Se usa la biblioteca estándar `csv`; la exportación es UTF-8 con BOM y separador `;` para Excel.
+- Justificación: el sistema no ofrecía informes consultables ni descargables de inventario, stock bajo o movimientos.
+- Impacto en otros módulos: ninguno en datos. Todos los roles autenticados pueden consultar y exportar; no hay acciones de escritura. Se reutilizan `services/movimientos.consultar_movimientos` y los catálogos existentes.
+- Alternativas descartadas: generar el CSV en la plantilla (no es posible con la respuesta HTTP); agregar una dependencia de exportación (no es necesaria).
+- Estado: implementada.
+
+### CA-021 — Datos de demostración (`seed-demo`)
+- Solicita: revisión funcional previa a la presentación escolar.
+- Fecha: 2026-12-04
+- Qué cambia: `comandos.py` (nuevo comando `seed-demo`, solo desarrollo, idempotente y sin usuarios). No se agregan tablas ni columnas.
+- Justificación: una base vacía no permite mostrar el dashboard ni los informes en la presentación.
+- Impacto en otros módulos: crea categorías, ubicaciones, artículos y movimientos DEMO usando los servicios reales; no borra ni sobrescribe datos y se detiene si no existe un administrador activo.
+- Alternativas descartadas: insertar filas directamente por SQL (saltaría las reglas de inventario e historial); crear un usuario administrador automático (no debe haber credenciales predeterminadas).
+- Estado: implementada.
+
+### CA-022 — Rediseño visual integral de la interfaz
+- Solicita: rediseño visual completo para presentación escolar.
+- Fecha: 2026-12-04
+- Qué cambia: `templates/base.html` (shell de administración con sidebar y barra superior); `templates/navegacion.html` (navegación agrupada); `templates/_componentes.html` (macros de encabezado, badges y estados vacíos); `static/css/estilos.css` (identidad visual); `static/js/app.js` (menú móvil); y todas las plantillas de módulos (presentación, sin tocar campos, filtros, mensajes ni enlaces). `templates/articulos/_nav.html` y `templates/catalogos/_nav.html` se mantienen por compatibilidad pero la navegación central vive en `navegacion.html`.
+- Justificación: la interfaz actual mezclaba estilos de navbar clásica y tarjetas con sombras fuertes; se busca un panel administrativo consistente, accesible y responsive.
+- Impacto en otros módulos: ninguno en datos ni permisos. La autorización sigue en el backend; el sidebar sólo oculta enlaces ya protegidos. Se conservan los textos y enlaces que verifican las pruebas de navegación y sesión.
+- Alternativas descartadas: cambiar plantillas por PHP/otro motor (rompería la arquitectura); agregar una librería de componentes externa (dependencia innecesaria); reescribir rutas para el nuevo layout (riesgo funcional sin beneficio visual).
+- Estado: implementada.

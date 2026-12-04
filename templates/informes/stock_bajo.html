@@ -1,0 +1,91 @@
+{% extends "auth/layout.html" %}
+{% block titulo %}Stock bajo · Inventario Lab{% endblock %}
+{% block contenido %}
+<div class="d-flex flex-wrap justify-content-between align-items-start gap-2 mb-3">
+  <div>
+    <h1 class="h3 mb-1">Stock bajo</h1>
+    <p class="text-muted small mb-0">
+      {{ articulos|length }} artículo(s) con stock mínimo configurado y cantidad igual o inferior.
+      Se excluyen los artículos dados de baja.
+    </p>
+  </div>
+  <a class="btn btn-outline-secondary" href="{{ url_exportacion }}">Exportar CSV</a>
+</div>
+
+<form method="get" class="row g-2 mb-3">
+  <div class="col-md-4">
+    <label class="form-label small mb-1" for="filtro-categoria">Categoría</label>
+    <select id="filtro-categoria" name="categoria" class="form-select">
+      <option value="">Todas</option>
+      {% for categoria in categorias %}
+      <option value="{{ categoria.id }}" {{ 'selected' if filtros.categoria_id == categoria.id }}>
+        {{ categoria.nombre }}
+      </option>
+      {% endfor %}
+    </select>
+  </div>
+  <div class="col-md-4">
+    <label class="form-label small mb-1" for="filtro-ubicacion">Ubicación</label>
+    <select id="filtro-ubicacion" name="ubicacion" class="form-select">
+      <option value="">Todas</option>
+      {% for ubicacion in ubicaciones %}
+      <option value="{{ ubicacion.id }}" {{ 'selected' if filtros.ubicacion_id == ubicacion.id }}>
+        {{ ubicacion.nombre }}
+      </option>
+      {% endfor %}
+    </select>
+  </div>
+  <div class="col-md-4 d-flex align-items-end gap-2">
+    <button class="btn btn-outline-secondary" type="submit">Filtrar</button>
+    <a class="btn btn-outline-secondary" href="{{ url_for('informes.stock_bajo') }}">Limpiar</a>
+  </div>
+</form>
+
+<div class="table-responsive">
+  <table class="table table-hover align-middle bg-white">
+    <thead class="table-light">
+      <tr>
+        <th>Código</th>
+        <th>Nombre</th>
+        <th>Tipo</th>
+        <th>Categoría</th>
+        <th>Ubicación</th>
+        <th class="text-end">Cantidad actual</th>
+        <th class="text-end">Stock mínimo</th>
+        <th>Estado</th>
+      </tr>
+    </thead>
+    <tbody>
+    {% for articulo in articulos %}
+      <tr>
+        <td><code>{{ articulo.codigo_inventario }}</code></td>
+        <td>
+          <a href="{{ url_for('articulos.detalle', id=articulo.id) }}">{{ articulo.nombre }}</a>
+        </td>
+        <td>{{ articulo.tipo_articulo_etiqueta }}</td>
+        <td>{{ articulo.categoria.nombre }}</td>
+        <td>{{ articulo.ubicacion.nombre }}</td>
+        <td class="text-end">{{ articulo.cantidad }}</td>
+        <td class="text-end">{{ articulo.stock_minimo }}</td>
+        <td>
+          <span class="badge text-bg-{{ estado_clases.get(articulo.estado, 'secondary') }}">
+            {{ articulo.estado_etiqueta }}
+          </span>
+        </td>
+      </tr>
+    {% else %}
+      <tr>
+        <td colspan="8" class="text-center text-muted py-4">
+          No hay artículos con stock bajo para esos criterios.
+        </td>
+      </tr>
+    {% endfor %}
+    </tbody>
+  </table>
+</div>
+
+<p class="text-muted small mb-0">
+  Se consideran artículos con stock bajo únicamente aquellos que tienen un stock
+  mínimo mayor que cero y una cantidad actual menor o igual a ese mínimo.
+</p>
+{% endblock %}
