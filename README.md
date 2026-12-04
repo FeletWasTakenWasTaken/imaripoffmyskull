@@ -1,3 +1,7 @@
+Proyecto Escolar
+
+---
+
 # Inventario del Laboratorio Informático
 
 Sistema web de gestión de existencias. Stack: Flask, Flask-SQLAlchemy, Flask-Login, Flask-WTF, SQLite, Jinja2, HTML/CSS y Bootstrap 5.
