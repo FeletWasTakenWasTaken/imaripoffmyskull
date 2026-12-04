@@ -40,30 +40,71 @@ inventario_lab/
 └── tests/                  # conftest.py + pruebas por módulo
 ```
 
-## Ejecución
+## Instalación desde cero (base nueva)
+
+Requisitos: Python 3.10 o superior.
 
 ```bash
 # 1. Entorno virtual
 python -m venv venv
-source venv/bin/activate          # Windows: venv\Scripts\activate
+# Windows PowerShell
+.\venv\Scripts\Activate.ps1
+# Linux / macOS
+source venv/bin/activate
 
 # 2. Dependencias
+python -m pip install --upgrade pip
 pip install -r requirements.txt
 
-# 3. Configuración (opcional en desarrollo)
-cp .env.example .env              # Windows: copy .env.example .env
+# 3. Configuración local (opcional en desarrollo; no se versiona)
+# Windows: Copy-Item .env.example .env
+# Linux / macOS: cp .env.example .env
+# En desarrollo se puede dejar el valor de ejemplo. En producción NO: ver "Entornos".
 
-# 4. Crear tablas y sembrar los 4 roles (se puede repetir sin riesgo)
+# 4. Base nueva: crear tablas y sembrar los 4 roles (se puede repetir sin riesgo)
 flask --app app init-db
+# Si el comando `flask` no está en el PATH: python -m flask --app app init-db
 
-# 4b. Sólo si la base ya existía antes de CA-008/CA-015: actualizarla sin borrar datos
-flask --app app migrate-db
+# 5. Crear el primer administrador (pide nombre, correo, usuario y contraseña oculta)
+flask --app app auth crear-admin
+# También sirve para recuperar el acceso si se pierde la cuenta administradora.
 
-# 5. Levantar el servidor
+# 6. Levantar el servidor
 flask --app app run --debug       # http://127.0.0.1:5000  (alternativa: python app.py)
 ```
 
+Iniciar sesión: abrir `http://127.0.0.1:5000/auth/login` con el usuario o correo y la
+contraseña creados en el paso 5. La portada (`/`) exige sesión.
+
 Comprobación rápida: `http://127.0.0.1:5000/salud` responde `{"estado": "ok"}`.
+
+### Base existente que necesita migración
+
+Si la base ya tiene datos y fue creada antes de CA-008/CA-015, **no usar `reset-db`**
+(borra los datos). Actualizar el esquema sin perder información:
+
+```bash
+# Hace una copia en instance/backups/ y es idempotente
+flask --app app migrate-db
+
+# Sólo si aún no existe una cuenta administradora (o se perdió el acceso)
+flask --app app auth crear-admin
+
+flask --app app run --debug
+```
+
+`init-db` es para instalaciones nuevas; en una base existente puede ejecutarse para
+sembrar roles faltantes, pero la actualización de columnas/índices/triggers corresponde
+a `migrate-db`.
+
+### Ejecutar las pruebas
+
+```bash
+python -m pytest -q
+```
+
+Las pruebas usan SQLite en memoria y no tocan la base de desarrollo ni la de producción.
+Resultado de referencia de esta entrega: **250 passed**.
 
 ### Módulos disponibles
 - Autenticación y usuarios (`/auth/login`, `/usuarios/`).
@@ -73,12 +114,6 @@ Comprobación rápida: `http://127.0.0.1:5000/salud` responde `{"estado": "ok"}`
   retorno de reparación y baja definitiva; historial inmutable con filtros y consulta de préstamos pendientes/vencidos.
   Ver `INTEGRACION_MOVIMIENTOS.md`.
 
-### Pruebas
-```bash
-python -m pytest -q
-```
-Resultado de referencia de esta entrega: **214 passed** (161 previas + 53 del módulo de movimientos).
-
 ### Reiniciar la base (solo desarrollo/pruebas)
 El comando comprueba el entorno antes de borrar y **se niega a ejecutarse en `produccion`**.
 ```bash
@@ -86,7 +121,15 @@ flask --app app reset-db
 ```
 
 ### Entornos
-`APP_ENTORNO` = `desarrollo` (por defecto) · `pruebas` · `produccion` (exige `SECRET_KEY`).
+`APP_ENTORNO` = `desarrollo` (por defecto) · `pruebas` · `produccion`.
+
+En `produccion` la aplicación **no arranca** si `SECRET_KEY` está vacía, es la clave de
+desarrollo/pruebas, es el placeholder de `.env.example` o tiene menos de 32 caracteres.
+Genere una clave aleatoria y larga, por ejemplo:
+
+```bash
+python -c "import secrets; print(secrets.token_urlsafe(48))"
+```
 
 ## Nota sobre cambios de esquema
 No se usa Flask-Migrate. Para instalaciones nuevas, `db.create_all()` (vía `init-db`) crea el esquema actual.

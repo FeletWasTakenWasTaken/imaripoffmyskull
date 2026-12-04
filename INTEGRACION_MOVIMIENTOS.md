@@ -200,8 +200,10 @@ archivo, el comando falla explícitamente.
 - `templates/movimientos/prestamos.html`: pestañas Pendientes / Vencidos / Devueltos con búsqueda.
 - Artículos: el detalle enlaza al historial y a las operaciones; el listado muestra el tipo y un botón
   "Historial"; el formulario de edición muestra cantidad/estado/ubicación/tipo deshabilitados.
-- Navegación: `templates/articulos/_nav.html` agrega "Movimientos" y "Préstamos" (incluido en la
-  portada y en las páginas del módulo).
+- Navegación: `templates/articulos/_nav.html` es el parcial central (Inicio, Artículos, Categorías,
+  Ubicaciones, Movimientos, Préstamos y Usuarios sólo para Administrador). Lo incluyen
+  `templates/auth/layout.html`, la portada y las plantillas que redefinen `nav_modulos`
+  (CA-016). No hay enlaces duplicados.
 
 ## 10. Pruebas
 
@@ -223,10 +225,11 @@ archivo, el comando falla explícitamente.
 Resultado de la suite completa en esta entrega:
 
 ```
-214 passed, 20 warnings in 382.88s (0:06:22)
+250 passed, 23 warnings in 294.27s (0:04:54)
 ```
 
-(161 pruebas previas + 53 nuevas; las advertencias son de WTForms por `choices` como tuplas.)
+(214 previas + 36 nuevas de navegación, configuración y calidad; las advertencias son de
+WTForms por `choices` como tuplas.)
 
 ## 11. Prueba manual sugerida
 
@@ -268,4 +271,8 @@ Resultado de la suite completa en esta entrega:
 - **Migración:** sólo SQLite con archivo. Requiere que los cierres históricos puedan vincularse a un
   origen coherente; si no, aborta sin modificar la base (el respaldo queda disponible).
 - **Equipo en `en_uso`:** el estado existe en el catálogo, pero ninguna operación de este módulo lo
-  produce; se conserva por compatibilidad con datos previos.
+  produce; se conserva por compatibilidad con datos previos (CA-018). En la interfaz se marca como
+  «sólo registros históricos».
+- **Salida vs. baja:** `salida` retira existencias y deja el registro `fuera_de_servicio` (puede
+  reingresar con una `entrada`); `baja` es definitiva y deja el registro `dado_de_baja`. La interfaz
+  de cada operación lo aclara; no son intercambiables (CA-018).

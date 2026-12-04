@@ -197,10 +197,19 @@ def salida():
     return _render_formulario(
         form,
         titulo="Registrar salida",
-        subtitulo="Retire existencias del inventario. En consumibles se admiten cantidades parciales.",
+        subtitulo=(
+            "Retire existencias del inventario. No es una baja definitiva: el registro "
+            "se conserva fuera de servicio y puede reingresar con una entrada."
+        ),
         ayudas={
-            "cantidad": "No puede superar las existencias disponibles.",
-            "articulo": "Los equipos prestados o en reparación no pueden retirarse.",
+            "cantidad": (
+                "No puede superar las existencias disponibles. En consumibles se "
+                "admiten cantidades parciales."
+            ),
+            "articulo": (
+                "Los equipos prestados o en reparación no pueden retirarse. "
+                "Para una baja definitiva use la operación Baja."
+            ),
         },
     )
 
@@ -387,7 +396,10 @@ def baja():
     return _render_formulario(
         form,
         titulo="Registrar baja definitiva",
-        subtitulo="El artículo y su historial se conservan. No se puede dar de baja un equipo prestado o en reparación.",
+        subtitulo=(
+            "Baja definitiva: el artículo y su historial se conservan, pero ya no vuelve "
+            "al inventario. No se puede dar de baja un equipo prestado o en reparación."
+        ),
         ayudas={
             "cantidad": (
                 "En equipos se registra la unidad individual. En consumibles indique "

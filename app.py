@@ -6,7 +6,7 @@ import os
 
 from flask import Flask, render_template
 
-from config import CLAVE_DESARROLLO, CONFIGURACIONES
+from config import CONFIGURACIONES, validar_secret_key
 from extensions import csrf, db, login_manager
 
 
@@ -20,8 +20,9 @@ def create_app(nombre_config=None):
     app = Flask(__name__)
     app.config.from_object(CONFIGURACIONES[nombre])
 
-    if app.config["EXIGIR_SECRET_KEY"] and app.config["SECRET_KEY"] == CLAVE_DESARROLLO:
-        raise RuntimeError("En producción es obligatorio definir SECRET_KEY.")
+    validar_secret_key(
+        app.config["SECRET_KEY"], exigir=app.config["EXIGIR_SECRET_KEY"]
+    )
 
     # 1) Extensiones (instancias únicas de extensions.py)
     db.init_app(app)

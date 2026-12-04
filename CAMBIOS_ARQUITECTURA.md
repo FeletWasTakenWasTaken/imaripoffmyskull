@@ -157,3 +157,31 @@ una entrada aquí **antes** de implementarlo y aprobada por el arquitecto princi
 - Impacto en otros módulos: ningún artículo puede cambiar cantidad, estado, ubicación ni tipo por edición directa. La ubicación sólo cambia con traslado; la cantidad con entrada/salida/traslado/baja; el estado con la operación correspondiente.
 - Alternativas descartadas: permitir esos cambios y generar un movimiento automático "ajuste" (tipo no previsto en el contrato); dejar el CRUD como estaba (rompe CA-011).
 - Estado: implementada.
+
+### CA-016 — Navegación centralizada del inventario y enlaces por rol
+- Solicita: revisión funcional previa a la presentación escolar.
+- Fecha: 2026-12-04
+- Qué cambia: `templates/articulos/_nav.html` (navegación única con Inicio, Artículos, Categorías, Ubicaciones, Movimientos, Préstamos y Usuarios sólo para Administrador); `templates/catalogos/_nav.html` (delega en la navegación central); `templates/auth/layout.html` (incluye la navegación central para todas las páginas internas); `templates/main/index.html` (la portada también la incluye). Se usan los endpoints existentes; no se agregan rutas, modelos ni dependencias.
+- Justificación: las páginas de movimientos reutilizaban `articulos/_nav.html`, que no enlazaba a Movimientos ni Préstamos, y la portada no ofrecía esos accesos. Los enlaces deben ser descubribles sin escribir URLs.
+- Impacto en otros módulos: ninguno en datos ni permisos. El enlace a Usuarios sigue condicionado a `RolCodigo.ADMINISTRADOR` y el servidor conserva sus propios decoradores.
+- Alternativas descartadas: repetir los enlaces en cada plantilla (duplicación y olvidos); modificar `templates/base.html` (fuera del alcance permitido).
+- Estado: implementada.
+
+### CA-017 — Endurecimiento de `SECRET_KEY` en producción
+- Solicita: revisión funcional previa a la presentación escolar.
+- Fecha: 2026-12-04
+- Qué cambia: `config.py` (constantes de claves inseguras, longitud mínima y `validar_secret_key()`); `app.py` (usa la validación al crear la aplicación); `.env.example` (aclara que el placeholder se rechaza en producción); `README.md`; pruebas de configuración.
+- Justificación: la comprobación anterior sólo rechazaba la clave de desarrollo. Un `.env` copiado del ejemplo con `SECRET_KEY=cambiar-por-una-clave-larga-y-aleatoria` habría arrancado en producción.
+- Impacto en otros módulos: ninguno en desarrollo ni pruebas (`EXIGIR_SECRET_KEY=False`). En producción exige una clave no vacía, distinta de las claves de ejemplo/desarrollo/pruebas y de al menos 32 caracteres.
+- Alternativas descartadas: validar sólo por longitud (el placeholder cumpliría); bloquear también desarrollo (rompe el arranque local).
+- Estado: implementada.
+
+### CA-018 — Aclaración de `en_uso` y de la diferencia salida / baja
+- Solicita: revisión funcional previa a la presentación escolar.
+- Fecha: 2026-12-04
+- Qué cambia: sólo textos de interfaz y documentación (`routes/movimientos.py` y `templates/articulos/lista.html`). No se agregan estados, operaciones ni cambios de esquema.
+- Decisión: `EstadoArticulo.EN_USO` se conserva por compatibilidad con datos previos; ninguna operación actual lo asigna. `registrar_salida()` deja el registro `fuera_de_servicio` (puede reingresar con una entrada), mientras que `registrar_baja()` es la baja definitiva (`dado_de_baja`). Ambas reglas ya estaban documentadas en `INTEGRACION_MOVIMIENTOS.md`.
+- Justificación: evitar que la interfaz haga creer que "Salida" equivale a una baja definitiva o que todas las operaciones pueden producir `en_uso`.
+- Impacto en otros módulos: ninguno; los valores oficiales y las transiciones no cambian.
+- Alternativas descartadas: inventar una operación que asigne `en_uso` (no hay requisito documentado y duplicaría el significado de préstamo/reparación); eliminar `en_uso` (rompería datos históricos y el CHECK del esquema).
+- Estado: implementada.

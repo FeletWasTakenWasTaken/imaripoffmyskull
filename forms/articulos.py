@@ -14,6 +14,22 @@ from models import TipoArticulo
 from services import articulos as servicio
 
 
+class _SelectReferencia(SelectField):
+    """SelectField con mensaje en español para referencias inválidas o inactivas."""
+
+    def __init__(self, *args, mensaje=None, **kwargs):
+        self.mensaje = mensaje or "Seleccione una opción válida."
+        super().__init__(*args, **kwargs)
+
+    def pre_validate(self, form):
+        # En edición, ubicación y tipo son sólo informativos (CA-015): no se
+        # validan aunque el valor actual ya no esté entre las opciones activas.
+        if (self.render_kw or {}).get("disabled"):
+            return
+        if self.data not in [valor for valor, _etiqueta in self.choices]:
+            raise ValidationError(self.mensaje)
+
+
 class ArticuloForm(FlaskForm):
     codigo_inventario = StringField(
         "Código de inventario",
@@ -49,14 +65,16 @@ class ArticuloForm(FlaskForm):
             Length(max=80, message="El número de serie no puede superar los 80 caracteres."),
         ],
     )
-    categoria_id = SelectField(
+    categoria_id = _SelectReferencia(
         "Categoría",
         coerce=int,
+        mensaje="Seleccione una categoría activa válida.",
         validators=[DataRequired(message="Seleccione una categoría.")],
     )
-    ubicacion_id = SelectField(
+    ubicacion_id = _SelectReferencia(
         "Ubicación",
         coerce=int,
+        mensaje="Seleccione una ubicación activa válida.",
         validators=[DataRequired(message="Seleccione una ubicación.")],
     )
     tipo_articulo = SelectField(

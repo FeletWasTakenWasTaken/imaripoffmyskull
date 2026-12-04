@@ -59,7 +59,9 @@
       <select id="filtro-estado" name="estado" class="form-select form-select-sm">
         <option value="">Todos (sin bajas)</option>
         {% for valor, etiqueta in estados %}
-        <option value="{{ valor }}" {{ 'selected' if estado == valor }}>{{ etiqueta }}</option>
+        <option value="{{ valor }}" {{ 'selected' if estado == valor }}>
+          {{ etiqueta }}{% if valor == 'en_uso' %} (sólo registros históricos){% endif %}
+        </option>
         {% endfor %}
       </select>
     </div>

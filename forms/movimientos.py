@@ -3,11 +3,34 @@ from datetime import timedelta
 
 from flask_wtf import FlaskForm
 from wtforms import DateField, IntegerField, SelectField, StringField, TextAreaField
-from wtforms.validators import DataRequired, InputRequired, Length, NumberRange, Optional
+from wtforms.validators import (
+    DataRequired,
+    InputRequired,
+    Length,
+    NumberRange,
+    Optional,
+    ValidationError,
+)
 
 from models import EstadoArticulo
 from models.base import ahora_utc
 from services import movimientos as servicio
+
+
+class _SelectReferencia(SelectField):
+    """SelectField con mensaje en español cuando la referencia ya no es válida.
+
+    Evita que un POST manipulado (id inexistente, artículo dado de baja o
+    préstamo ya cerrado) muestre el texto genérico "Not a valid choice.".
+    """
+
+    def __init__(self, *args, mensaje=None, **kwargs):
+        self.mensaje = mensaje or "Seleccione una opción válida."
+        super().__init__(*args, **kwargs)
+
+    def pre_validate(self, form):
+        if self.data not in [valor for valor, _etiqueta in self.choices]:
+            raise ValidationError(self.mensaje)
 
 
 def _hoy():
@@ -40,9 +63,10 @@ class _MovimientoBaseForm(FlaskForm):
 
 
 class _ConArticuloForm(_MovimientoBaseForm):
-    articulo_id = SelectField(
+    articulo_id = _SelectReferencia(
         "Artículo",
         coerce=int,
+        mensaje="Seleccione un artículo válido.",
         validators=[DataRequired(message="Seleccione un artículo.")],
     )
 
@@ -109,9 +133,10 @@ class PrestamoForm(_ConArticuloForm):
 
 
 class DevolucionForm(_MovimientoBaseForm):
-    prestamo_id = SelectField(
+    prestamo_id = _SelectReferencia(
         "Préstamo pendiente",
         coerce=int,
+        mensaje="Seleccione un préstamo pendiente válido.",
         validators=[DataRequired(message="Seleccione el préstamo que se devuelve.")],
     )
     responsable = StringField(
@@ -132,14 +157,16 @@ class DevolucionForm(_MovimientoBaseForm):
 
 
 class TrasladoForm(_ConArticuloForm):
-    ubicacion_origen_id = SelectField(
+    ubicacion_origen_id = _SelectReferencia(
         "Ubicación de origen",
         coerce=int,
+        mensaje="Seleccione una ubicación de origen activa.",
         validators=[DataRequired(message="Seleccione la ubicación de origen.")],
     )
-    ubicacion_destino_id = SelectField(
+    ubicacion_destino_id = _SelectReferencia(
         "Ubicación de destino",
         coerce=int,
+        mensaje="Seleccione una ubicación de destino activa.",
         validators=[DataRequired(message="Seleccione la ubicación de destino.")],
     )
     cantidad = IntegerField(
@@ -178,9 +205,10 @@ class ReparacionForm(_ConArticuloForm):
 
 
 class RetornoReparacionForm(_MovimientoBaseForm):
-    reparacion_id = SelectField(
+    reparacion_id = _SelectReferencia(
         "Reparación pendiente",
         coerce=int,
+        mensaje="Seleccione un envío a reparación pendiente válido.",
         validators=[DataRequired(message="Seleccione el envío a reparación que retorna.")],
     )
     resultado = SelectField(
