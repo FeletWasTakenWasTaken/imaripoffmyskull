@@ -1,0 +1,111 @@
+{% extends "auth/layout.html" %}
+{% block titulo %}Movimiento #{{ movimiento.id }} · Inventario Lab{% endblock %}
+{% block nav_modulos %}{% include "articulos/_nav.html" %}{% endblock %}
+{% block contenido %}
+<div class="d-flex justify-content-between align-items-start mb-3">
+  <div>
+    <h1 class="h3 mb-1">Movimiento #{{ movimiento.id }}</h1>
+    <p class="text-muted mb-0">{{ movimiento.tipo_etiqueta }} · {{ movimiento.fecha.strftime('%d/%m/%Y %H:%M') }} UTC</p>
+  </div>
+  <div class="d-flex flex-wrap gap-2">
+    <a class="btn btn-outline-secondary" href="{{ url_for('movimientos.listar') }}">Volver</a>
+    <a class="btn btn-outline-primary" href="{{ url_for('articulos.detalle', id=movimiento.articulo_id) }}">Ver artículo</a>
+    {% if movimiento.tipo == 'prestamo' and not movimiento.movimiento_retorno and puede_escribir %}
+    <a class="btn btn-primary" href="{{ url_for('movimientos.devolucion', prestamo_id=movimiento.id) }}">Registrar devolución</a>
+    {% endif %}
+    {% if movimiento.tipo == 'reparacion' and not movimiento.movimiento_retorno and puede_reparar %}
+    <a class="btn btn-warning" href="{{ url_for('movimientos.retorno_reparacion', reparacion_id=movimiento.id) }}">Registrar retorno</a>
+    {% endif %}
+  </div>
+</div>
+
+<div class="row g-4">
+  <div class="col-lg-8">
+    <div class="card shadow-sm">
+      <div class="card-body">
+        <dl class="row mb-0">
+          <dt class="col-sm-4">Artículo</dt>
+          <dd class="col-sm-8">
+            <a href="{{ url_for('articulos.detalle', id=movimiento.articulo_id) }}">
+              {{ movimiento.articulo.codigo_inventario }} — {{ movimiento.articulo.nombre }}
+            </a>
+            <span class="badge text-bg-light ms-1">{{ movimiento.articulo.tipo_articulo_etiqueta }}</span>
+          </dd>
+
+          <dt class="col-sm-4">Tipo</dt>
+          <dd class="col-sm-8">{{ movimiento.tipo_etiqueta }}</dd>
+
+          <dt class="col-sm-4">Cantidad</dt>
+          <dd class="col-sm-8">{{ movimiento.cantidad }}</dd>
+
+          <dt class="col-sm-4">Fecha</dt>
+          <dd class="col-sm-8">{{ movimiento.fecha.strftime('%d/%m/%Y %H:%M') }} UTC</dd>
+
+          <dt class="col-sm-4">Estado anterior</dt>
+          <dd class="col-sm-8">{{ movimiento.estado_anterior or '—' }}</dd>
+
+          <dt class="col-sm-4">Estado nuevo</dt>
+          <dd class="col-sm-8">{{ movimiento.estado_nuevo or '—' }}</dd>
+
+          <dt class="col-sm-4">Ubicación de origen</dt>
+          <dd class="col-sm-8">{{ movimiento.ubicacion_origen.nombre if movimiento.ubicacion_origen else '—' }}</dd>
+
+          <dt class="col-sm-4">Ubicación de destino</dt>
+          <dd class="col-sm-8">{{ movimiento.ubicacion_destino.nombre if movimiento.ubicacion_destino else '—' }}</dd>
+
+          <dt class="col-sm-4">Registrado por</dt>
+          <dd class="col-sm-8">{{ movimiento.usuario.nombre }} ({{ movimiento.usuario.username }})</dd>
+
+          <dt class="col-sm-4">Responsable</dt>
+          <dd class="col-sm-8">{{ movimiento.responsable or '—' }}</dd>
+
+          {% if movimiento.tipo == 'prestamo' %}
+          <dt class="col-sm-4">Fecha esperada de devolución</dt>
+          <dd class="col-sm-8">
+            {{ movimiento.fecha_esperada_devolucion.strftime('%d/%m/%Y') if movimiento.fecha_esperada_devolucion else '—' }}
+            {% if movimiento.movimiento_retorno %}
+            <span class="badge text-bg-success ms-1">Devuelto</span>
+            {% else %}
+            <span class="badge text-bg-warning ms-1">Pendiente</span>
+            {% endif %}
+          </dd>
+          {% endif %}
+
+          {% if movimiento.es_cierre and movimiento.movimiento_origen %}
+          <dt class="col-sm-4">Movimiento de origen</dt>
+          <dd class="col-sm-8">
+            <a href="{{ url_for('movimientos.detalle', id=movimiento.movimiento_origen.id) }}">
+              #{{ movimiento.movimiento_origen.id }} · {{ movimiento.movimiento_origen.tipo_etiqueta }}
+            </a>
+          </dd>
+          {% endif %}
+
+          {% if movimiento.movimiento_retorno %}
+          <dt class="col-sm-4">Movimiento de cierre</dt>
+          <dd class="col-sm-8">
+            <a href="{{ url_for('movimientos.detalle', id=movimiento.movimiento_retorno.id) }}">
+              #{{ movimiento.movimiento_retorno.id }} · {{ movimiento.movimiento_retorno.tipo_etiqueta }}
+            </a>
+          </dd>
+          {% endif %}
+
+          <dt class="col-sm-4">Observaciones</dt>
+          <dd class="col-sm-8" style="white-space: pre-wrap">{{ movimiento.observaciones or '—' }}</dd>
+        </dl>
+      </div>
+    </div>
+  </div>
+
+  <div class="col-lg-4">
+    <div class="card shadow-sm">
+      <div class="card-body">
+        <h2 class="h6">Trazabilidad</h2>
+        <p class="text-muted small mb-0">
+          Los préstamos y los envíos a reparación se cierran con un único movimiento de
+          devolución o retorno. El historial no puede editarse ni eliminarse desde la aplicación.
+        </p>
+      </div>
+    </div>
+  </div>
+</div>
+{% endblock %}

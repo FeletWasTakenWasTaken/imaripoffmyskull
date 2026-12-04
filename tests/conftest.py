@@ -33,6 +33,11 @@ def app():
         sembrar_roles()
         yield app
         db.session.remove()
+        # `movimientos` tiene una FK autorreferente (movimiento_origen_id).
+        # SQLite rechaza DROP TABLE si hay filas que se referencian entre sí y
+        # foreign_keys está activo; este apagado sólo afecta al desmontaje de la
+        # base de pruebas en memoria.
+        db.session.execute(db.text("PRAGMA foreign_keys=OFF"))
         db.drop_all()
 
 

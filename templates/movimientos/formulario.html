@@ -1,0 +1,39 @@
+{% extends "auth/layout.html" %}
+{% from "auth/_macros.html" import campo %}
+{% block titulo %}{{ titulo }} · Inventario Lab{% endblock %}
+{% block nav_modulos %}{% include "articulos/_nav.html" %}{% endblock %}
+{% block contenido %}
+<div class="row justify-content-center">
+  <div class="col-lg-8">
+    <div class="mb-3">
+      <h1 class="h3 mb-1">{{ titulo }}</h1>
+      <p class="text-muted small mb-0">{{ subtitulo }}</p>
+    </div>
+
+    {% if ('articulo_id' in form._fields and not form.articulo_id.choices)
+          or ('prestamo_id' in form._fields and not form.prestamo_id.choices)
+          or ('reparacion_id' in form._fields and not form.reparacion_id.choices) %}
+    <div class="alert alert-warning" role="alert">
+      No hay registros disponibles para esta operación. Verifique que exista el artículo,
+      el préstamo pendiente o el envío a reparación correspondiente.
+    </div>
+    {% endif %}
+
+    <div class="card shadow-sm">
+      <div class="card-body p-4">
+        <form method="post" novalidate>
+          {{ form.hidden_tag() }}
+          {% for field in form if field.name != 'csrf_token' %}
+            {% set clase = 'form-select' if field.type == 'SelectField' else 'form-control' %}
+            {{ campo(field, clase=clase, ayuda=ayudas.get(field.name)) }}
+          {% endfor %}
+          <div class="d-flex gap-2">
+            <button type="submit" class="btn btn-primary">Registrar movimiento</button>
+            <a class="btn btn-outline-secondary" href="{{ url_cancelar }}">Cancelar</a>
+          </div>
+        </form>
+      </div>
+    </div>
+  </div>
+</div>
+{% endblock %}

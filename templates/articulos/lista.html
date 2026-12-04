@@ -2,66 +2,83 @@
 {% block titulo %}Artículos · Inventario Lab{% endblock %}
 {% block nav_modulos %}{% include "articulos/_nav.html" %}{% endblock %}
 {% block contenido %}
-<div class="d-flex justify-content-between align-items-center mb-3">
+<div class="d-flex flex-wrap justify-content-between align-items-center mb-4 gap-2">
   <div>
-    <h1 class="h3 mb-0">Artículos <span class="badge text-bg-secondary fs-6">{{ paginacion.total }}</span></h1>
-    <p class="text-muted small mb-0 mt-1">Los artículos dados de baja no aparecen en el listado normal.</p>
+    <h1 class="h3 mb-1">Artículos
+      <span class="badge text-bg-secondary ms-2 fs-6">{{ paginacion.total }}</span>
+    </h1>
+    <p class="text-muted small mb-0">
+      Los artículos dados de baja no aparecen en el listado normal.
+    </p>
   </div>
   {% if puede_gestionar %}
-  <a class="btn btn-primary" href="{{ url_for('articulos.crear') }}">Nuevo artículo</a>
+  <a class="btn btn-primary" href="{{ url_for('articulos.crear') }}">
+    <i class="bi bi-plus-lg me-2"></i>Nuevo artículo
+  </a>
   {% endif %}
 </div>
 
-<form method="get" class="row g-2 mb-3">
-  <div class="col-md-3">
-    <label class="form-label small mb-1" for="filtro-nombre">Nombre</label>
-    <input id="filtro-nombre" type="search" name="nombre" value="{{ nombre }}" class="form-control">
-  </div>
-  <div class="col-md-2">
-    <label class="form-label small mb-1" for="filtro-codigo">Código</label>
-    <input id="filtro-codigo" type="search" name="codigo" value="{{ codigo }}" class="form-control">
-  </div>
-  <div class="col-md-2">
-    <label class="form-label small mb-1" for="filtro-categoria">Categoría</label>
-    <select id="filtro-categoria" name="categoria" class="form-select">
-      <option value="">Todas</option>
-      {% for categoria in categorias %}
-      <option value="{{ categoria.id }}" {{ 'selected' if categoria_id == categoria.id }}>
-        {{ categoria.nombre }}{% if not categoria.activo %} (inactiva){% endif %}
-      </option>
-      {% endfor %}
-    </select>
-  </div>
-  <div class="col-md-2">
-    <label class="form-label small mb-1" for="filtro-ubicacion">Ubicación</label>
-    <select id="filtro-ubicacion" name="ubicacion" class="form-select">
-      <option value="">Todas</option>
-      {% for ubicacion in ubicaciones %}
-      <option value="{{ ubicacion.id }}" {{ 'selected' if ubicacion_id == ubicacion.id }}>
-        {{ ubicacion.nombre }}{% if not ubicacion.activo %} (inactiva){% endif %}
-      </option>
-      {% endfor %}
-    </select>
-  </div>
-  <div class="col-md-2">
-    <label class="form-label small mb-1" for="filtro-estado">Estado</label>
-    <select id="filtro-estado" name="estado" class="form-select">
-      <option value="">Todos (sin bajas)</option>
-      {% for valor, etiqueta in estados %}
-      <option value="{{ valor }}" {{ 'selected' if estado == valor }}>{{ etiqueta }}</option>
-      {% endfor %}
-    </select>
-  </div>
-  <div class="col-md-1 d-flex align-items-end gap-1">
-    <button class="btn btn-outline-secondary w-100" type="submit">Filtrar</button>
-  </div>
-  <div class="col-12">
-    <a class="small" href="{{ url_for('articulos.listar') }}">Limpiar filtros</a>
+<form method="get" class="card p-3 mb-4 shadow-sm" role="search" aria-label="Filtros de artículos">
+  <div class="row g-2 align-items-end">
+    <div class="col-md-3 col-sm-6">
+      <label class="form-label small mb-1" for="filtro-nombre">Nombre</label>
+      <input id="filtro-nombre" type="search" name="nombre" value="{{ nombre }}"
+             class="form-control form-control-sm"
+             placeholder="Buscar por nombre...">
+    </div>
+    <div class="col-md-2 col-sm-6">
+      <label class="form-label small mb-1" for="filtro-codigo">Código</label>
+      <input id="filtro-codigo" type="search" name="codigo" value="{{ codigo }}"
+             class="form-control form-control-sm"
+             placeholder="Código interno...">
+    </div>
+    <div class="col-md-2 col-sm-6">
+      <label class="form-label small mb-1" for="filtro-categoria">Categoría</label>
+      <select id="filtro-categoria" name="categoria" class="form-select form-select-sm">
+        <option value="">Todas</option>
+        {% for categoria in categorias %}
+        <option value="{{ categoria.id }}" {{ 'selected' if categoria_id == categoria.id }}>
+          {{ categoria.nombre }}{% if not categoria.activo %} (inactiva){% endif %}
+        </option>
+        {% endfor %}
+      </select>
+    </div>
+    <div class="col-md-2 col-sm-6">
+      <label class="form-label small mb-1" for="filtro-ubicacion">Ubicación</label>
+      <select id="filtro-ubicacion" name="ubicacion" class="form-select form-select-sm">
+        <option value="">Todas</option>
+        {% for ubicacion in ubicaciones %}
+        <option value="{{ ubicacion.id }}" {{ 'selected' if ubicacion_id == ubicacion.id }}>
+          {{ ubicacion.nombre }}{% if not ubicacion.activo %} (inactiva){% endif %}
+        </option>
+        {% endfor %}
+      </select>
+    </div>
+    <div class="col-md-2 col-sm-6">
+      <label class="form-label small mb-1" for="filtro-estado">Estado</label>
+      <select id="filtro-estado" name="estado" class="form-select form-select-sm">
+        <option value="">Todos (sin bajas)</option>
+        {% for valor, etiqueta in estados %}
+        <option value="{{ valor }}" {{ 'selected' if estado == valor }}>{{ etiqueta }}</option>
+        {% endfor %}
+      </select>
+    </div>
+    <div class="col-md-1 d-grid">
+      <button class="btn btn-outline-secondary w-100 btn-sm" type="submit">
+        <i class="bi bi-search me-1"></i>Filtrar
+      </button>
+    </div>
+    <div class="col-12 col-md-auto">
+      <a class="btn btn-outline-secondary btn-sm w-100" href="{{ url_for('articulos.listar') }}">
+        <i class="bi bi-x-circle me-1"></i>Limpiar
+      </a>
+    </div>
   </div>
 </form>
 
+{% if paginacion.total %}
 <div class="table-responsive">
-  <table class="table table-hover align-middle bg-white">
+  <table class="table table-hover align-middle mb-0">
     <thead class="table-light">
       <tr>
         <th>Código</th>
@@ -69,27 +86,30 @@
         <th>Categoría</th>
         <th>Ubicación</th>
         <th>Estado</th>
-        <th class="text-end">Cantidad</th>
-        <th class="text-end">Stock mín.</th>
+        <th class="text-end">Cant.</th>
+        <th class="text-end">Mín.</th>
         <th>Alerta</th>
         <th class="text-end">Acciones</th>
       </tr>
     </thead>
     <tbody>
+    {% if paginacion.items %}
     {% for articulo in paginacion.items %}
       <tr>
-        <td><code>{{ articulo.codigo_inventario }}</code></td>
+        <td>
+          <span class="badge text-bg-dark">{{ articulo.codigo_inventario }}</span>
+        </td>
         <td>{{ articulo.nombre }}</td>
         <td>
           {{ articulo.categoria.nombre }}
           {% if not articulo.categoria.activo %}
-          <span class="badge text-bg-secondary">Inactiva</span>
+          <span class="badge text-bg-secondary ms-1">Inactiva</span>
           {% endif %}
         </td>
         <td>
           {{ articulo.ubicacion.nombre }}
           {% if not articulo.ubicacion.activo %}
-          <span class="badge text-bg-secondary">Inactiva</span>
+          <span class="badge text-bg-secondary ms-1">Inactiva</span>
           {% endif %}
         </td>
         <td>
@@ -109,34 +129,47 @@
           {% endif %}
         </td>
         <td class="text-end">
-          <a class="btn btn-sm btn-outline-secondary"
-             href="{{ url_for('articulos.detalle', id=articulo.id) }}">Ver</a>
-          {% if puede_gestionar and articulo.estado != estado_baja %}
-          <a class="btn btn-sm btn-outline-primary"
-             href="{{ url_for('articulos.editar', id=articulo.id) }}">Editar</a>
-          <form method="post" action="{{ url_for('articulos.eliminar', id=articulo.id) }}"
-                class="d-inline"
-                onsubmit="return confirm('¿Dar de baja este artículo? El registro se conservará para el historial.');">
-            <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
-            <button type="submit" class="btn btn-sm btn-outline-danger">Dar de baja</button>
-          </form>
-          {% endif %}
-        </td>
-      </tr>
-    {% else %}
-      <tr>
-        <td colspan="9" class="text-center text-muted py-4">
-          No se encontraron artículos con esos criterios.
+          <div class="d-flex justify-content-end gap-1">
+            <a class="btn btn-sm btn-outline-secondary" title="Ver detalle"
+               href="{{ url_for('articulos.detalle', id=articulo.id) }}">
+              <i class="bi bi-eye"></i>
+            </a>
+            {% if puede_gestionar and articulo.estado != estado_baja %}
+            <a class="btn btn-sm btn-outline-primary" title="Editar datos"
+               href="{{ url_for('articulos.editar', id=articulo.id) }}">
+              <i class="bi bi-pencil"></i>
+            </a>
+            <form method="post" action="{{ url_for('articulos.eliminar', id=articulo.id) }}"
+                  class="d-inline"
+                  onsubmit="return confirm('¿Dar de baja este artículo? El registro se conservará en el historial.');">
+              <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+              <button type="submit" class="btn btn-sm btn-outline-danger" title="Dar de baja">
+                <i class="bi bi-trash"></i>
+              </button>
+            </form>
+            {% endif %}
+          </div>
         </td>
       </tr>
     {% endfor %}
+    {% endif %}
+
+    {% if not paginacion.items %}
+      <tr>
+        <td colspan="9" class="text-center text-muted py-5">
+          <i class="bi bi-inbox empty-icon d-block mb-3"></i>
+          No se encontraron artículos con esos criterios.
+        </td>
+      </tr>
+    {% endif %}
     </tbody>
   </table>
 </div>
+{% endif %}
 
 {% if paginacion.pages > 1 %}
-<nav aria-label="Paginación de artículos">
-  <ul class="pagination">
+<nav aria-label="Paginación de artículos" class="mt-4">
+  <ul class="pagination justify-content-center">
     {% for p in paginacion.iter_pages() %}
       {% if p %}
       <li class="page-item {{ 'active' if p == paginacion.page }}">

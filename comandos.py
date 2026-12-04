@@ -1,6 +1,7 @@
 """Comandos CLI de infraestructura (no son funcionalidades de negocio).
 
     flask --app app init-db     Crea tablas y siembra los 4 roles (idempotente)
+    flask --app app migrate-db  Actualiza una base existente sin borrar datos
     flask --app app reset-db    BORRA todo y vuelve a crear (solo desarrollo/pruebas;
                                 bloqueado en producción)
 """
@@ -33,6 +34,24 @@ def registrar_comandos(app):
         db.create_all()
         creados = sembrar_roles()
         click.echo(f"Base de datos lista. Roles creados: {creados}.")
+
+    @app.cli.command("migrate-db")
+    def migrate_db():
+        """Actualiza el esquema existente preservando los datos (SQLite)."""
+        from migraciones import ErrorMigracion, migrar_base
+
+        try:
+            resumen = migrar_base()
+        except ErrorMigracion as error:
+            raise click.ClickException(str(error)) from error
+        click.echo(
+            "Migración completada. "
+            f"Respaldo: {resumen['respaldo'] or 'no generado'}. "
+            f"tipo_articulo agregado: {resumen['tipo_articulo_agregado']}; "
+            f"movimiento_origen agregado: {resumen['movimiento_origen_agregado']}; "
+            f"fecha_esperada agregada: {resumen['fecha_esperada_agregada']}; "
+            f"movimientos reconstruidos: {resumen['movimientos_reconstruidos']}."
+        )
 
     @app.cli.command("reset-db")
     def reset_db():

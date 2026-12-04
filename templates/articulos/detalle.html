@@ -2,29 +2,43 @@
 {% block titulo %}{{ articulo.nombre }} · Inventario Lab{% endblock %}
 {% block nav_modulos %}{% include "articulos/_nav.html" %}{% endblock %}
 {% block contenido %}
-<div class="d-flex justify-content-between align-items-start mb-3">
+<div class="d-flex flex-wrap justify-content-between align-items-start mb-4 gap-2">
   <div>
     <h1 class="h3 mb-1">{{ articulo.nombre }}</h1>
-    <p class="text-muted mb-0"><code>{{ articulo.codigo_inventario }}</code></p>
+    <p class="text-muted mb-0">
+      <i class="bi bi-tag me-1"></i><code>{{ articulo.codigo_inventario }}</code>
+    </p>
   </div>
-  <div class="d-flex gap-2">
-    <a class="btn btn-outline-secondary" href="{{ url_for('articulos.listar') }}">Volver</a>
+  <div class="d-flex flex-wrap gap-2">
+    <a class="btn btn-outline-secondary" href="{{ url_for('articulos.listar') }}">
+      <i class="bi bi-arrow-left me-1"></i>Volver
+    </a>
     {% if puede_editar %}
-    <a class="btn btn-primary" href="{{ url_for('articulos.editar', id=articulo.id) }}">Editar</a>
+    <a class="btn btn-primary" href="{{ url_for('articulos.editar', id=articulo.id) }}">
+      <i class="bi bi-pencil me-1"></i>Editar datos
+    </a>
     {% endif %}
     {% if puede_eliminar %}
     <form method="post" action="{{ url_for('articulos.eliminar', id=articulo.id) }}"
-          onsubmit="return confirm('¿Dar de baja este artículo? El registro se conservará para el historial.');">
+          class="d-inline"
+          onsubmit="return confirm('¿Dar de baja este artículo? El registro se conservará en el historial.');">
       <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
-      <button type="submit" class="btn btn-outline-danger">Dar de baja</button>
+      <button type="submit" class="btn btn-outline-danger">
+        <i class="bi bi-trash me-1"></i>Dar de baja
+      </button>
     </form>
     {% endif %}
+    <a class="btn btn-outline-secondary" href="{{ url_for('movimientos.listar', articulo_id=articulo.id) }}">
+      <i class="bi bi-clock-history me-1"></i>Historial
+    </a>
   </div>
 </div>
 
 {% if articulo.estado == estado_baja %}
-<div class="alert alert-warning" role="alert">
+<div class="alert alert-warning alert-dismissible fade show mb-4" role="alert">
+  <i class="bi bi-exclamation-triangle-fill me-2"></i>
   Este artículo está dado de baja lógicamente. El registro se conserva y no aparece en el listado normal.
+  <button type="button" class="btn-close" data-bs-dismiss="alert" aria-label="Cerrar"></button>
 </div>
 {% endif %}
 
@@ -32,7 +46,7 @@
   <div class="col-lg-8">
     <div class="card shadow-sm">
       <div class="card-body">
-        <dl class="row mb-0">
+        <dl class="row mb-0 dl-detalle">
           <dt class="col-sm-4">Estado</dt>
           <dd class="col-sm-8">
             <span class="badge text-bg-{{ estado_clases.get(articulo.estado, 'secondary') }}">
@@ -49,7 +63,7 @@
           <dd class="col-sm-8">
             {{ articulo.categoria.nombre }}
             {% if not articulo.categoria.activo %}
-            <span class="badge text-bg-secondary">Inactiva</span>
+            <span class="badge text-bg-secondary ms-1">Inactiva</span>
             {% endif %}
           </dd>
 
@@ -57,7 +71,7 @@
           <dd class="col-sm-8">
             {{ articulo.ubicacion.nombre }}
             {% if not articulo.ubicacion.activo %}
-            <span class="badge text-bg-secondary">Inactiva</span>
+            <span class="badge text-bg-secondary ms-1">Inactiva</span>
             {% endif %}
           </dd>
 
@@ -99,20 +113,20 @@
   <div class="col-lg-4">
     <div class="card shadow-sm">
       <div class="card-body">
-        <h2 class="h6">Resumen</h2>
-        <p class="mb-2">
-          <span class="text-muted">Disponibilidad:</span>
+        <h2 class="h6 mb-3">Resumen</h2>
+        <p class="mb-3">
+          <span class="text-muted small d-block">Disponibilidad:</span>
           {% if articulo.cantidad == 0 %}
-          <span class="badge text-bg-danger">Sin stock</span>
+          <span class="badge text-bg-danger d-block mb-2">Sin stock</span>
           {% elif articulo.stock_minimo > 0 and articulo.cantidad <= articulo.stock_minimo %}
-          <span class="badge text-bg-warning">Reponer</span>
+          <span class="badge text-bg-warning d-block mb-2">Reponer</span>
           {% else %}
-          <span class="badge text-bg-success">Stock suficiente</span>
+          <span class="badge text-bg-success d-block mb-2">Stock suficiente</span>
           {% endif %}
         </p>
         <p class="text-muted small mb-0">
-          El estado corresponde al registro completo. Si una parte de un lote necesita otro estado,
-          registre un artículo separado.
+          El estado, la cantidad y la ubicación corresponden al registro completo y sólo cambian
+          desde el módulo de movimientos.
         </p>
       </div>
     </div>

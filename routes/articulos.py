@@ -93,10 +93,11 @@ def crear():
                 numero_serie=form.numero_serie.data,
                 categoria_id=form.categoria_id.data,
                 ubicacion_id=form.ubicacion_id.data,
-                estado=form.estado.data,
+                tipo_articulo=form.tipo_articulo.data,
                 cantidad=form.cantidad.data,
                 stock_minimo=form.stock_minimo.data,
                 observaciones=form.observaciones.data,
+                usuario=current_user,
             )
         except servicio.ErrorArticulo as error:
             flash(str(error), "danger")
@@ -133,9 +134,6 @@ def editar(id):
                 modelo=form.modelo.data,
                 numero_serie=form.numero_serie.data,
                 categoria_id=form.categoria_id.data,
-                ubicacion_id=form.ubicacion_id.data,
-                estado=form.estado.data,
-                cantidad=form.cantidad.data,
                 stock_minimo=form.stock_minimo.data,
                 observaciones=form.observaciones.data,
             )
@@ -159,13 +157,17 @@ def editar(id):
 def eliminar(id):
     articulo = db.get_or_404(Articulo, id)
     try:
-        servicio.eliminar_logicamente(articulo)
+        servicio.eliminar_logicamente(
+            articulo,
+            usuario=current_user,
+            motivo="Baja registrada desde el listado de artículos.",
+        )
     except servicio.ErrorArticulo as error:
         flash(str(error), "warning")
     else:
         flash(
             f"Artículo «{articulo.nombre}» dado de baja correctamente. "
-            "El registro se conserva para el historial.",
+            "El registro y el movimiento se conservan para el historial.",
             "success",
         )
     return redirect(url_for("articulos.listar"))

@@ -256,8 +256,11 @@ def test_editar_articulo(client, admin):
 
     articulo = _recargar(Articulo, articulo.id)
     assert articulo.nombre == "Notebook actualizada"
-    assert articulo.cantidad == 3 and articulo.stock_minimo == 2
-    assert articulo.estado == EstadoArticulo.EN_USO
+    assert articulo.stock_minimo == 2
+    # CA-015: cantidad, estado y ubicación no se editan desde el CRUD.
+    assert articulo.cantidad == 1
+    assert articulo.estado == EstadoArticulo.DISPONIBLE
+    assert articulo.ubicacion_id == ubicacion.id
 
 
 def test_no_editar_articulo_dado_de_baja(client, admin):

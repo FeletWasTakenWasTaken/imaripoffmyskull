@@ -23,6 +23,24 @@ ROLES_INICIALES = (
 )
 
 
+class TipoArticulo:
+    """Naturaleza del registro de inventario (CA-009).
+
+    ``equipo``      un elemento individual (cantidad 1 mientras está operativo).
+    ``consumible``  un lote; admite cantidades mayores que 1 y operaciones parciales.
+    """
+
+    EQUIPO = "equipo"
+    CONSUMIBLE = "consumible"
+
+    ETIQUETAS = {
+        EQUIPO: "Equipo",
+        CONSUMIBLE: "Consumible",
+    }
+    VALORES = tuple(ETIQUETAS)
+    CHOICES = tuple(ETIQUETAS.items())
+
+
 class EstadoArticulo:
     DISPONIBLE = "disponible"
     EN_USO = "en_uso"
@@ -50,6 +68,7 @@ class TipoMovimiento:
     DEVOLUCION = "devolucion"
     TRASLADO = "traslado"
     REPARACION = "reparacion"
+    RETORNO_REPARACION = "retorno_reparacion"
     BAJA = "baja"
 
     ETIQUETAS = {
@@ -58,9 +77,12 @@ class TipoMovimiento:
         PRESTAMO: "Préstamo",
         DEVOLUCION: "Devolución",
         TRASLADO: "Traslado",
-        REPARACION: "Reparación",
-        BAJA: "Baja",
+        REPARACION: "Envío a reparación",
+        RETORNO_REPARACION: "Retorno de reparación",
+        BAJA: "Baja definitiva",
     }
+    # Movimientos que deben referenciar obligatoriamente el movimiento que cierran.
+    CON_ORIGEN = (DEVOLUCION, RETORNO_REPARACION)
     VALORES = tuple(ETIQUETAS)
     CHOICES = tuple(ETIQUETAS.items())
 

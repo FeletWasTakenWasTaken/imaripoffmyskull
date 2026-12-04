@@ -83,3 +83,77 @@ una entrada aquí **antes** de implementarlo y aprobada por el arquitecto princi
 - Impacto en otros módulos: ninguno; solo se usan endpoints existentes (`articulos.listar`, `catalogos.listar_categorias`, `catalogos.listar_ubicaciones`, `usuarios.listar`). No cambia el contrato de datos ni de permisos.
 - Alternativas descartadas: dejar solo URLs directas (mala descubribilidad); modificar `templates/base.html` (prohibido por el contrato).
 - Estado: implementada (cambio de UI, sin cambio estructural).
+
+### CA-008 — Vinculación préstamo ↔ devolución y reparación ↔ retorno
+- Solicita: módulo de movimientos.
+- Fecha: 2026-12-02
+- Qué cambia: `models/movimiento.py` (nueva columna `movimiento_origen_id` FK autorreferente, relación `movimiento_origen` / `movimiento_retorno`, CHECK de origen obligatorio para `devolucion` y `retorno_reparacion`, CHECK de origen prohibido para el resto e índice único parcial `uq_movimientos_movimiento_origen_id` que impide dos cierres del mismo origen); `services/movimientos.py`; `forms/movimientos.py`; `routes/movimientos.py`; plantillas de movimientos.
+- Justificación: sin la relación no se puede saber qué préstamo se devolvió, ni impedir devoluciones duplicadas o retornos de reparación huérfanos.
+- Impacto en otros módulos: el módulo de artículos sólo consulta; el historial sigue siendo inmutable.
+- Alternativas descartadas: inferir el préstamo por artículo y fecha (ambigua, frágil); una tabla nueva de cierres (el contrato fija seis tablas).
+- Estado: implementada.
+
+### CA-009 — Tipo de artículo (`equipo` / `consumible`)
+- Solicita: módulo de movimientos.
+- Fecha: 2026-12-02
+- Qué cambia: `models/constantes.py` (`TipoArticulo`); `models/articulo.py` (columna `tipo_articulo` con default de servidor `'equipo'`, CHECK de tipo, CHECK de cantidad de equipo, CHECK de estado para equipos sin existencias y CHECK que prohíbe `prestado`/`en_reparacion` en consumibles); `services/articulos.py`; `forms/articulos.py`; plantillas de artículos; migración.
+- Justificación: las reglas de cantidad y de operaciones permitidas dependen de si el registro es un equipo individual o un lote de consumibles; antes no había forma de distinguirlos.
+- Regla confirmada: equipo = registro individual, `cantidad` 1 mientras está operativo y 0 sólo en `fuera_de_servicio` o `dado_de_baja`; consumible = lote, `cantidad` ≥ 0.
+- Impacto en otros módulos: las pruebas y consultas que creaban artículos sin tipo siguen funcionando por el default; los datos existentes se clasifican en la migración (cantidad ≠ 1 → consumible).
+- Alternativas descartadas: deducir el tipo por categoría (no siempre se cumple); campo booleano `es_equipo` (menos expresivo y peor para etiquetas).
+- Estado: implementada.
+
+### CA-010 — Concurrencia en las transiciones de inventario
+- Solicita: módulo de movimientos.
+- Fecha: 2026-12-02
+- Qué cambia: `services/movimientos.py` (las transiciones se aplican con `UPDATE ... WHERE` condicionales y se verifica `rowcount`; nunca se confía en el estado leído en memoria). Documentación del módulo.
+- Justificación: dos usuarios podían retirar el mismo stock o devolver dos veces el mismo préstamo si ambas peticiones leían el estado anterior.
+- Impacto en otros módulos: ninguno; no se agregan extensiones ni bloqueos.
+- Limitación aceptada: SQLite no implementa bloqueo por filas (`with_for_update()` se ignora). La serialización de escrituras de SQLite y las guardas condicionales cubren el caso; en un motor con bloqueo real (PostgreSQL) conviene añadir `SELECT ... FOR UPDATE`.
+- Alternativas descartadas: `with_for_update()` (inútil en SQLite); bloqueo en memoria con `threading.Lock` (no cubre varios procesos).
+- Estado: implementada.
+
+### CA-011 — Historial de movimientos inmutable
+- Solicita: módulo de movimientos.
+- Fecha: 2026-12-02
+- Qué cambia: `models/movimiento.py` (eventos `before_update` / `before_delete` que lanzan `HistorialInmutableError` y triggers SQLite `BEFORE UPDATE` / `BEFORE DELETE`); `migraciones.py` (crea los mismos triggers en bases existentes); pruebas de integridad.
+- Justificación: el historial es la fuente de auditoría; una edición o borrado accidental lo invalida.
+- Impacto en otros módulos: ningún módulo puede editar ni borrar movimientos; las correcciones se hacen con un movimiento nuevo.
+- Alternativas descartadas: sólo prohibirlo en la capa de servicio (una sentencia SQL directa lo saltaría).
+- Estado: implementada.
+
+### CA-012 — Retorno de reparación (`retorno_reparacion`)
+- Solicita: módulo de movimientos.
+- Fecha: 2026-12-02
+- Qué cambia: `models/constantes.py` (nuevo valor `retorno_reparacion`); `models/movimiento.py` (CHECK de tipo, origen obligatorio); `services/movimientos.py` (cierre de la reparación con resultado `disponible` o `fuera_de_servicio`); formularios, rutas y plantillas; migración (reconstruye `movimientos` porque SQLite no permite alterar un CHECK).
+- Justificación: una reparación debe cerrarse con un movimiento propio que registre el resultado; usar `devolucion` mezclaba dos flujos distintos.
+- Impacto en otros módulos: las bases existentes deben ejecutar `migrate-db`; el resto de tipos no cambia.
+- Alternativas descartadas: reutilizar `devolucion` con observaciones (pierde semántica y filtros); `entrada` (un equipo reparado no es una compra).
+- Estado: implementada.
+
+### CA-013 — Traslado parcial de un lote de consumibles
+- Solicita: módulo de movimientos.
+- Fecha: 2026-12-02
+- Qué cambia: `services/movimientos.py` (`registrar_traslado`): si se traslada sólo parte de un lote, se descuenta la cantidad del registro de origen y se crea un registro nuevo en la ubicación de destino con código único generado (`<código>-T<n>`), mismo nombre/categoría y cantidad trasladada. El movimiento se registra contra el artículo de origen y sus observaciones indican el código del lote creado.
+- Justificación: un `Articulo` tiene una única `ubicacion_id`; no existe una tabla de existencias por ubicación y el contrato no permite añadirla. El traslado parcial debe conservar la trazabilidad sin inventar estados parciales.
+- Impacto en otros módulos: aparecen artículos nuevos visibles en el listado; se documenta en `INTEGRACION_MOVIMIENTOS.md`.
+- Alternativas descartadas: mover el lote completo (impide traslados parciales); cambiar el significado de `ubicacion_id` a "ubicación principal" (rompe el modelo y los filtros); tabla nueva (fuera del contrato).
+- Estado: implementada.
+
+### CA-014 — Fecha esperada de devolución en préstamos
+- Solicita: módulo de movimientos.
+- Fecha: 2026-12-02
+- Qué cambia: `models/movimiento.py` (columna `fecha_esperada_devolucion`, CHECK que la exige en `prestamo` y la prohíbe en el resto); `services/movimientos.py` (validación y consultas de pendientes/vencidos); `forms/movimientos.py`; plantillas de préstamos; migración (rellena préstamos históricos con `fecha + 7 días`).
+- Justificación: sin fecha comprometida no se pueden listar préstamos vencidos.
+- Impacto en otros módulos: ninguno; el campo sólo se muestra en préstamos.
+- Alternativas descartadas: calcularla siempre como `fecha + N` (impide plazos distintos); guardarla en `observaciones` (no consultable).
+- Estado: implementada.
+
+### CA-015 — Entrada inicial y CRUD de artículos restringido
+- Solicita: módulo de movimientos.
+- Fecha: 2026-12-02
+- Qué cambia: `services/articulos.py` (el alta crea el artículo con cantidad 0 y registra la entrada inicial en la misma transacción; la edición sólo acepta campos descriptivos; la baja delega en `services/movimientos.registrar_baja`); `services/movimientos.py`; `forms/articulos.py` (campo `tipo_articulo`; en edición `cantidad`, `ubicacion` y `tipo` quedan deshabilitados); `routes/articulos.py`; `templates/articulos/`; `tests/test_articulos.py` (la prueba de edición deja de esperar cambios de cantidad/estado).
+- Justificación: si el CRUD puede cambiar cantidad o estado, el historial deja de explicar el inventario. Toda variación debe tener un movimiento.
+- Impacto en otros módulos: ningún artículo puede cambiar cantidad, estado, ubicación ni tipo por edición directa. La ubicación sólo cambia con traslado; la cantidad con entrada/salida/traslado/baja; el estado con la operación correspondiente.
+- Alternativas descartadas: permitir esos cambios y generar un movimiento automático "ajuste" (tipo no previsto en el contrato); dejar el CRUD como estaba (rompe CA-011).
+- Estado: implementada.

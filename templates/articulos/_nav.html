@@ -8,7 +8,7 @@
 <li class="nav-item">
   <a class="nav-link" href="{{ url_for('catalogos.listar_ubicaciones') }}">Ubicaciones</a>
 </li>
-{% if current_user.tiene_rol(RolCodigo.ADMINISTRADOR) %}
+{% if current_user.rol_codigo == 'administrador' %}
 <li class="nav-item">
   <a class="nav-link" href="{{ url_for('usuarios.listar') }}">Usuarios</a>
 </li>

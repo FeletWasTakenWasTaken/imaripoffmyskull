@@ -1,0 +1,117 @@
+{% extends "auth/layout.html" %}
+{% block titulo %}Préstamos · Inventario Lab{% endblock %}
+{% block nav_modulos %}{% include "articulos/_nav.html" %}{% endblock %}
+{% block contenido %}
+<div class="d-flex justify-content-between align-items-start mb-3">
+  <div>
+    <h1 class="h3 mb-1">Préstamos de equipos</h1>
+    <p class="text-muted small mb-0">Consulte préstamos pendientes, vencidos y devueltos.</p>
+  </div>
+  {% if puede_escribir %}
+  <a class="btn btn-primary" href="{{ url_for('movimientos.prestamo') }}">Nuevo préstamo</a>
+  {% endif %}
+</div>
+
+<ul class="nav nav-tabs mb-3">
+  <li class="nav-item">
+    <a class="nav-link {{ 'active' if estado == 'pendientes' }}"
+       href="{{ url_for('movimientos.prestamos', estado='pendientes', q=q or None) }}">Pendientes</a>
+  </li>
+  <li class="nav-item">
+    <a class="nav-link {{ 'active' if estado == 'vencidos' }}"
+       href="{{ url_for('movimientos.prestamos', estado='vencidos', q=q or None) }}">Vencidos</a>
+  </li>
+  <li class="nav-item">
+    <a class="nav-link {{ 'active' if estado == 'devueltos' }}"
+       href="{{ url_for('movimientos.prestamos', estado='devueltos', q=q or None) }}">Devueltos</a>
+  </li>
+</ul>
+
+<form method="get" class="row g-2 mb-3">
+  <input type="hidden" name="estado" value="{{ estado }}">
+  <div class="col-md-6">
+    <input type="search" name="q" value="{{ q }}" class="form-control"
+           placeholder="Buscar por código o nombre del artículo">
+  </div>
+  <div class="col-md-3 d-flex gap-2">
+    <button class="btn btn-outline-secondary" type="submit">Buscar</button>
+    <a class="btn btn-outline-secondary" href="{{ url_for('movimientos.prestamos', estado=estado) }}">Limpiar</a>
+  </div>
+</form>
+
+<div class="table-responsive">
+  <table class="table table-hover align-middle bg-white">
+    <thead class="table-light">
+      <tr>
+        <th>Artículo</th>
+        <th>Responsable</th>
+        <th>Fecha del préstamo</th>
+        <th>Esperada de devolución</th>
+        <th>Situación</th>
+        <th>Registró</th>
+        <th class="text-end">Acciones</th>
+      </tr>
+    </thead>
+    <tbody>
+    {% for prestamo in paginacion.items %}
+      <tr>
+        <td>
+          <a href="{{ url_for('articulos.detalle', id=prestamo.articulo_id) }}">
+            <code>{{ prestamo.articulo.codigo_inventario }}</code>
+          </a>
+          <div class="small text-muted">{{ prestamo.articulo.nombre }}</div>
+        </td>
+        <td>{{ prestamo.responsable or '—' }}</td>
+        <td>{{ prestamo.fecha.strftime('%d/%m/%Y') }}</td>
+        <td>{{ prestamo.fecha_esperada_devolucion.strftime('%d/%m/%Y') if prestamo.fecha_esperada_devolucion else '—' }}</td>
+        <td>
+          {% if prestamo.movimiento_retorno %}
+          <span class="badge text-bg-success">Devuelto</span>
+          {% elif prestamo.fecha_esperada_devolucion and prestamo.fecha_esperada_devolucion.date() < hoy %}
+          <span class="badge text-bg-danger">Vencido</span>
+          {% else %}
+          <span class="badge text-bg-warning">Pendiente</span>
+          {% endif %}
+        </td>
+        <td class="small">{{ prestamo.usuario.nombre }}</td>
+        <td class="text-end">
+          <a class="btn btn-sm btn-outline-secondary"
+             href="{{ url_for('movimientos.detalle', id=prestamo.id) }}">Ver</a>
+          {% if puede_escribir and not prestamo.movimiento_retorno %}
+          <a class="btn btn-sm btn-primary"
+             href="{{ url_for('movimientos.devolucion', prestamo_id=prestamo.id) }}">Devolver</a>
+          {% endif %}
+          {% if prestamo.movimiento_retorno %}
+          <a class="btn btn-sm btn-outline-success"
+             href="{{ url_for('movimientos.detalle', id=prestamo.movimiento_retorno.id) }}">Devolución</a>
+          {% endif %}
+        </td>
+      </tr>
+    {% else %}
+      <tr>
+        <td colspan="7" class="text-center text-muted py-4">
+          No hay préstamos en esta situación.
+        </td>
+      </tr>
+    {% endfor %}
+    </tbody>
+  </table>
+</div>
+
+{% if paginacion.pages > 1 %}
+<nav aria-label="Paginación de préstamos">
+  <ul class="pagination">
+    {% for p in paginacion.iter_pages() %}
+      {% if p %}
+      <li class="page-item {{ 'active' if p == paginacion.page }}">
+        <a class="page-link"
+           href="{{ url_for('movimientos.prestamos', pagina=p, estado=estado, q=q or None) }}">{{ p }}</a>
+      </li>
+      {% else %}
+      <li class="page-item disabled"><span class="page-link">…</span></li>
+      {% endif %}
+    {% endfor %}
+  </ul>
+</nav>
+{% endif %}
+{% endblock %}

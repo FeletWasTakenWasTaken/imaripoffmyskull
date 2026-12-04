@@ -10,7 +10,7 @@ from wtforms.validators import (
     ValidationError,
 )
 
-from models import EstadoArticulo
+from models import TipoArticulo
 from services import articulos as servicio
 
 
@@ -59,17 +59,18 @@ class ArticuloForm(FlaskForm):
         coerce=int,
         validators=[DataRequired(message="Seleccione una ubicación.")],
     )
-    estado = SelectField(
-        "Estado",
-        default=EstadoArticulo.DISPONIBLE,
-        validators=[DataRequired(message="Seleccione un estado.")],
+    tipo_articulo = SelectField(
+        "Tipo de artículo",
+        default=TipoArticulo.EQUIPO,
+        choices=TipoArticulo.CHOICES,
+        validators=[DataRequired(message="Seleccione el tipo de artículo.")],
     )
     cantidad = IntegerField(
-        "Cantidad",
+        "Cantidad inicial",
         default=1,
         validators=[
-            InputRequired(message="Ingrese la cantidad."),
-            NumberRange(min=0, message="La cantidad debe ser mayor o igual a 0."),
+            InputRequired(message="Ingrese la cantidad inicial."),
+            NumberRange(min=0, message="La cantidad inicial debe ser mayor o igual a 0."),
         ],
     )
     stock_minimo = IntegerField(
@@ -89,7 +90,6 @@ class ArticuloForm(FlaskForm):
     def __init__(self, *args, articulo_id=None, **kwargs):
         super().__init__(*args, **kwargs)
         self._articulo_id = articulo_id
-        self.estado.choices = list(servicio.ESTADOS_FORMULARIO)
         self.categoria_id.choices = [
             (categoria.id, categoria.nombre)
             for categoria in servicio.listar_categorias_activas()
@@ -98,6 +98,12 @@ class ArticuloForm(FlaskForm):
             (ubicacion.id, ubicacion.nombre)
             for ubicacion in servicio.listar_ubicaciones_activas()
         ]
+        if articulo_id is not None:
+            # En edición estos campos son sólo informativos. El servicio los
+            # ignora aunque lleguen en la petición (CA-015).
+            for campo in (self.tipo_articulo, self.cantidad, self.ubicacion_id):
+                campo.validators = []
+                campo.render_kw = {**(getattr(campo, "render_kw", None) or {}), "disabled": True}
 
     def validate_codigo_inventario(self, campo):
         codigo = servicio.normalizar_codigo(campo.data)

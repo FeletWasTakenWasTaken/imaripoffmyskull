@@ -1,0 +1,145 @@
+{% extends "auth/layout.html" %}
+{% block titulo %}Movimientos · Inventario Lab{% endblock %}
+{% block nav_modulos %}{% include "articulos/_nav.html" %}{% endblock %}
+{% block contenido %}
+<div class="d-flex justify-content-between align-items-start mb-3">
+  <div>
+    <h1 class="h3 mb-1">Historial de movimientos</h1>
+    <p class="text-muted small mb-0">
+      Registro de solo inserción: los movimientos no se editan ni se eliminan.
+    </p>
+  </div>
+  <div class="d-flex flex-wrap gap-2">
+    {% if puede_escribir %}
+    <a class="btn btn-primary" href="{{ url_for('movimientos.entrada') }}">Entrada</a>
+    <a class="btn btn-outline-primary" href="{{ url_for('movimientos.salida') }}">Salida</a>
+    <a class="btn btn-outline-primary" href="{{ url_for('movimientos.prestamo') }}">Préstamo</a>
+    <a class="btn btn-outline-primary" href="{{ url_for('movimientos.devolucion') }}">Devolución</a>
+    <a class="btn btn-outline-primary" href="{{ url_for('movimientos.traslado') }}">Traslado</a>
+    <a class="btn btn-outline-danger" href="{{ url_for('movimientos.baja') }}">Baja</a>
+    {% endif %}
+    {% if puede_reparar %}
+    <a class="btn btn-outline-warning" href="{{ url_for('movimientos.reparacion') }}">Reparación</a>
+    <a class="btn btn-outline-warning" href="{{ url_for('movimientos.retorno_reparacion') }}">Retorno reparación</a>
+    {% endif %}
+  </div>
+</div>
+
+{% if articulo %}
+<div class="alert alert-info d-flex justify-content-between align-items-center" role="alert">
+  <span>Mostrando el historial de <strong>{{ articulo.codigo_inventario }} — {{ articulo.nombre }}</strong>.</span>
+  <a class="btn btn-sm btn-outline-secondary" href="{{ url_for('movimientos.listar') }}">Quitar filtro</a>
+</div>
+{% endif %}
+
+<form method="get" class="row g-2 mb-3">
+  <div class="col-md-3">
+    <label class="form-label small mb-1" for="filtro-q">Artículo</label>
+    <input id="filtro-q" type="search" name="q" value="{{ q }}" class="form-control"
+           placeholder="Código o nombre">
+  </div>
+  <div class="col-md-2">
+    <label class="form-label small mb-1" for="filtro-tipo">Tipo</label>
+    <select id="filtro-tipo" name="tipo" class="form-select">
+      <option value="">Todos</option>
+      {% for valor, etiqueta in tipos %}
+      <option value="{{ valor }}" {{ 'selected' if tipo == valor }}>{{ etiqueta }}</option>
+      {% endfor %}
+    </select>
+  </div>
+  <div class="col-md-3">
+    <label class="form-label small mb-1" for="filtro-usuario">Usuario</label>
+    <select id="filtro-usuario" name="usuario" class="form-select">
+      <option value="">Todos</option>
+      {% for usuario in usuarios %}
+      <option value="{{ usuario.id }}" {{ 'selected' if usuario_id == usuario.id }}>
+        {{ usuario.nombre }} ({{ usuario.username }})
+      </option>
+      {% endfor %}
+    </select>
+  </div>
+  <div class="col-md-2">
+    <label class="form-label small mb-1" for="filtro-desde">Desde</label>
+    <input id="filtro-desde" type="date" name="desde" value="{{ desde }}" class="form-control">
+  </div>
+  <div class="col-md-2">
+    <label class="form-label small mb-1" for="filtro-hasta">Hasta</label>
+    <input id="filtro-hasta" type="date" name="hasta" value="{{ hasta }}" class="form-control">
+  </div>
+  {% if articulo_id %}<input type="hidden" name="articulo_id" value="{{ articulo_id }}">{% endif %}
+  <div class="col-12 d-flex gap-2">
+    <button class="btn btn-outline-secondary" type="submit">Filtrar</button>
+    <a class="btn btn-outline-secondary" href="{{ url_for('movimientos.listar') }}">Limpiar filtros</a>
+  </div>
+</form>
+
+<div class="table-responsive">
+  <table class="table table-hover align-middle bg-white">
+    <thead class="table-light">
+      <tr>
+        <th>Fecha</th>
+        <th>Artículo</th>
+        <th>Tipo</th>
+        <th class="text-end">Cantidad</th>
+        <th>Ubicación</th>
+        <th>Registró</th>
+        <th>Responsable</th>
+        <th class="text-end">Detalle</th>
+      </tr>
+    </thead>
+    <tbody>
+    {% for movimiento in paginacion.items %}
+      <tr>
+        <td>{{ movimiento.fecha.strftime('%d/%m/%Y %H:%M') }} UTC</td>
+        <td>
+          <a href="{{ url_for('articulos.detalle', id=movimiento.articulo_id) }}">
+            <code>{{ movimiento.articulo.codigo_inventario }}</code>
+          </a>
+          <div class="small text-muted">{{ movimiento.articulo.nombre }}</div>
+        </td>
+        <td><span class="badge text-bg-secondary">{{ movimiento.tipo_etiqueta }}</span></td>
+        <td class="text-end">{{ movimiento.cantidad }}</td>
+        <td class="small">
+          {% if movimiento.ubicacion_origen %}
+          <div>Desde: {{ movimiento.ubicacion_origen.nombre }}</div>
+          {% endif %}
+          {% if movimiento.ubicacion_destino %}
+          <div>Hacia: {{ movimiento.ubicacion_destino.nombre }}</div>
+          {% endif %}
+          {% if not movimiento.ubicacion_origen and not movimiento.ubicacion_destino %}—{% endif %}
+        </td>
+        <td class="small">{{ movimiento.usuario.nombre }}</td>
+        <td class="small">{{ movimiento.responsable or '—' }}</td>
+        <td class="text-end">
+          <a class="btn btn-sm btn-outline-secondary"
+             href="{{ url_for('movimientos.detalle', id=movimiento.id) }}">Ver</a>
+        </td>
+      </tr>
+    {% else %}
+      <tr>
+        <td colspan="8" class="text-center text-muted py-4">
+          No se encontraron movimientos con esos criterios.
+        </td>
+      </tr>
+    {% endfor %}
+    </tbody>
+  </table>
+</div>
+
+{% if paginacion.pages > 1 %}
+<nav aria-label="Paginación de movimientos">
+  <ul class="pagination">
+    {% for p in paginacion.iter_pages() %}
+      {% if p %}
+      <li class="page-item {{ 'active' if p == paginacion.page }}">
+        <a class="page-link"
+           href="{{ url_for('movimientos.listar', pagina=p, q=q or None, tipo=tipo or None, usuario=usuario_id, articulo_id=articulo_id, desde=desde or None, hasta=hasta or None) }}">{{ p }}</a>
+      </li>
+      {% else %}
+      <li class="page-item disabled"><span class="page-link">…</span></li>
+      {% endif %}
+    {% endfor %}
+  </ul>
+</nav>
+{% endif %}
+{% endblock %}

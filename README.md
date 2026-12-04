@@ -2,7 +2,7 @@
 
 Sistema web de gestión de existencias. Stack: Flask, Flask-SQLAlchemy, Flask-Login, Flask-WTF, SQLite, Jinja2, HTML/CSS y Bootstrap 5.
 
-> Este repositorio contiene **solo la base de arquitectura**. Las funcionalidades las implementa cada módulo respetando `CONTRATO_INTEGRACION.md`.
+> Este repositorio contiene la base de arquitectura y los módulos implementados (autenticación, catálogos, artículos y movimientos de inventario). Cada módulo respeta `CONTRATO_INTEGRACION.md`.
 
 ## Estructura
 
@@ -11,15 +11,18 @@ inventario_lab/
 ├── app.py                  # create_app() — Application Factory
 ├── config.py               # Config por entorno (desarrollo / pruebas / produccion)
 ├── extensions.py           # db, login_manager, csrf (instancias ÚNICAS)
-├── comandos.py             # CLI: init-db, reset-db
+├── comandos.py             # CLI: init-db, migrate-db, reset-db
+├── migraciones.py          # actualización segura de bases SQLite existentes
 ├── requirements.txt
 ├── pytest.ini
 ├── .env.example
 ├── CONTRATO_INTEGRACION.md # reglas y contratos entre módulos
 ├── CAMBIOS_ARQUITECTURA.md # registro obligatorio de cambios
+├── INTEGRACION_AUTENTICACION.md
+├── INTEGRACION_MOVIMIENTOS.md
 ├── models/
 │   ├── __init__.py         # exporta modelos y constantes
-│   ├── constantes.py       # RolCodigo, EstadoArticulo, TipoMovimiento
+│   ├── constantes.py       # RolCodigo, EstadoArticulo, TipoArticulo, TipoMovimiento
 │   ├── base.py             # ahora_utc()
 │   ├── rol.py  usuario.py  categoria.py  ubicacion.py  articulo.py  movimiento.py
 ├── routes/
@@ -34,7 +37,7 @@ inventario_lab/
 │   └── <blueprint>/        # una carpeta por Blueprint
 ├── static/css  static/js
 ├── instance/               # base SQLite (no se versiona)
-└── tests/                  # conftest.py + test_arquitectura.py
+└── tests/                  # conftest.py + pruebas por módulo
 ```
 
 ## Ejecución
@@ -53,16 +56,28 @@ cp .env.example .env              # Windows: copy .env.example .env
 # 4. Crear tablas y sembrar los 4 roles (se puede repetir sin riesgo)
 flask --app app init-db
 
+# 4b. Sólo si la base ya existía antes de CA-008/CA-015: actualizarla sin borrar datos
+flask --app app migrate-db
+
 # 5. Levantar el servidor
 flask --app app run --debug       # http://127.0.0.1:5000  (alternativa: python app.py)
 ```
 
 Comprobación rápida: `http://127.0.0.1:5000/salud` responde `{"estado": "ok"}`.
 
+### Módulos disponibles
+- Autenticación y usuarios (`/auth/login`, `/usuarios/`).
+- Catálogos (`/catalogos/`).
+- Artículos (`/articulos/`).
+- Movimientos de inventario (`/movimientos/`): entrada, salida, préstamo, devolución, traslado, reparación,
+  retorno de reparación y baja definitiva; historial inmutable con filtros y consulta de préstamos pendientes/vencidos.
+  Ver `INTEGRACION_MOVIMIENTOS.md`.
+
 ### Pruebas
 ```bash
-pytest
+python -m pytest -q
 ```
+Resultado de referencia de esta entrega: **214 passed** (161 previas + 53 del módulo de movimientos).
 
 ### Reiniciar la base (solo desarrollo/pruebas)
 El comando comprueba el entorno antes de borrar y **se niega a ejecutarse en `produccion`**.
@@ -74,5 +89,11 @@ flask --app app reset-db
 `APP_ENTORNO` = `desarrollo` (por defecto) · `pruebas` · `produccion` (exige `SECRET_KEY`).
 
 ## Nota sobre cambios de esquema
-No se usa Flask-Migrate: el esquema se crea con `db.create_all()`. Si un modelo cambia, hay que
-registrar el cambio en `CAMBIOS_ARQUITECTURA.md` y ejecutar `reset-db` en desarrollo.
+No se usa Flask-Migrate. Para instalaciones nuevas, `db.create_all()` (vía `init-db`) crea el esquema actual.
+Para una base existente **no se debe usar `reset-db`** (borra datos): ejecutar
+```bash
+flask --app app migrate-db
+```
+El comando hace una copia en `instance/backups/`, agrega las columnas que falten, completa datos históricos, crea
+índices y triggers, reconstruye la tabla `movimientos` sólo si su CHECK no admite `retorno_reparacion` (verificando
+el conteo de filas antes de confirmar) y es idempotente. Detalle en `INTEGRACION_MOVIMIENTOS.md`.

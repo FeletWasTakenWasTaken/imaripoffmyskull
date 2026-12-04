@@ -5,7 +5,7 @@
 {% block contenido %}
 <div class="row justify-content-center">
   <div class="col-lg-6">
-    <div class="d-flex justify-content-between align-items-start mb-3">
+    <div class="d-flex flex-wrap justify-content-between align-items-start mb-4 gap-2">
       <div>
         <h1 class="h3 mb-1">{{ titulo }}</h1>
         <p class="text-muted small mb-0">{{ subtitulo }}</p>
@@ -22,8 +22,12 @@
           {{ campo(form.nombre) }}
           {{ campo(form.descripcion) }}
           <div class="d-flex gap-2">
-            <button type="submit" class="btn btn-primary">Guardar</button>
-            <a class="btn btn-outline-secondary" href="{{ url_cancelar }}">Cancelar</a>
+            <button type="submit" class="btn btn-primary">
+              <i class="bi bi-save me-1"></i>Guardar
+            </button>
+            <a class="btn btn-outline-secondary" href="{{ url_cancelar }}">
+              <i class="bi bi-x me-1"></i>Cancelar
+            </a>
           </div>
         </form>
       </div>
